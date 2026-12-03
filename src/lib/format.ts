@@ -7,7 +7,7 @@ export function mediaUrl(path?: string | null): string {
   ) {
     return path
   }
-  const api = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+  const api = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8080/api'
   const origin = api.replace(/\/api\/?$/, '')
   if (path.startsWith('/')) return origin + path
   return `${origin}/uploads/${path.replace(/^storage\/?/, '')}`

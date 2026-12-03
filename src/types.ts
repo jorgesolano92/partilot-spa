@@ -7,6 +7,7 @@ export interface User {
   last_name2?: string | null
   nif_cif?: string | null
   email: string
+  phone?: string | null
 }
 
 export interface EntityRef {

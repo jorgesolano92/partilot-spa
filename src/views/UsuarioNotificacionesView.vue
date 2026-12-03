@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/client'
 import { formatDateTime, mediaUrl } from '@/lib/format'
 import { notificationKindLabel } from '@/lib/notificationLabels'
@@ -258,24 +258,23 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="page stack">
-    <RouterLink class="page-back" :to="{ name: 'usuario' }">← Volver a cartera</RouterLink>
-    <div class="page-toolbar">
-      <div class="section-header">
-        <h1 class="section-title">Notificaciones</h1>
-        <p class="section-subtitle">
-          {{ unread ? `${unread} sin leer` : 'Todas leídas' }}
-        </p>
+  <section class="app-tab-view app-sheet-view">
+    <div class="cartera-sheet-head">
+      <div class="cartera-title-line">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <h2>Notificaciones</h2>
       </div>
-      <button
-        class="btn-outline"
-        type="button"
-        :disabled="busy || !unread"
-        @click="markAllRead"
-      >
-        Marcar todas
-      </button>
+      <p>{{ unread ? `${unread} sin leer` : 'Todas leídas' }}</p>
     </div>
+    <button
+      class="pill-btn pill-btn--white"
+      type="button"
+      style="margin-bottom: 0.85rem"
+      :disabled="busy || !unread"
+      @click="markAllRead"
+    >
+      Marcar todas
+    </button>
 
     <p v-if="loading" class="muted">Cargando…</p>
     <p v-if="error" class="error">{{ error }}</p>

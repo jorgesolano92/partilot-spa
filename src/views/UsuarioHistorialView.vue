@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import { formatDateTime, money } from '@/lib/format'
 import type { UserHistorialItem, UserHistorialResponse, WalletListMeta } from '@/types'
@@ -73,11 +72,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page stack">
-    <RouterLink class="page-back" :to="{ name: 'usuario' }">← Volver a cartera</RouterLink>
-    <div class="section-header">
-      <h1 class="section-title">Historial</h1>
-      <p class="section-subtitle">Digitalizaciones, regalos, cobros y donaciones.</p>
+  <section class="app-tab-view app-sheet-view">
+    <div class="cartera-sheet-head">
+      <div class="cartera-title-line">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <h2>Historial</h2>
+      </div>
+      <p>Aquí puedes ver el historial</p>
     </div>
 
     <p v-if="loading" class="loading-block">Cargando historial…</p>

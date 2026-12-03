@@ -11,22 +11,52 @@ const router = createRouter({
       meta: { public: true },
     },
     {
-      path: '/login',
-      name: 'login',
-      component: () => import('@/views/LoginView.vue'),
+      path: '/acceso',
+      component: () => import('@/layouts/GuestShell.vue'),
       meta: { guest: true },
+      children: [
+        {
+          path: '',
+          name: 'welcome',
+          component: () => import('@/views/WelcomeView.vue'),
+        },
+      ],
+    },
+    {
+      path: '/login',
+      component: () => import('@/layouts/GuestShell.vue'),
+      meta: { guest: true },
+      children: [
+        {
+          path: '',
+          name: 'login',
+          component: () => import('@/views/LoginView.vue'),
+        },
+      ],
     },
     {
       path: '/registro',
-      name: 'registro',
-      component: () => import('@/views/RegisterView.vue'),
+      component: () => import('@/layouts/GuestShell.vue'),
       meta: { guest: true },
+      children: [
+        {
+          path: '',
+          name: 'registro',
+          component: () => import('@/views/RegisterView.vue'),
+        },
+      ],
     },
     {
       path: '/recuperar-contrasena',
-      name: 'recuperar-contrasena',
-      component: () => import('@/views/ForgotPasswordView.vue'),
+      component: () => import('@/layouts/GuestShell.vue'),
       meta: { guest: true },
+      children: [
+        {
+          path: '',
+          name: 'recuperar-contrasena',
+          component: () => import('@/views/ForgotPasswordView.vue'),
+        },
+      ],
     },
     {
       path: '/restablecer-contrasena',
@@ -53,7 +83,9 @@ const router = createRouter({
       children: [
         {
           path: '',
-          redirect: { name: 'usuario' },
+          name: 'usuario-home',
+          component: () => import('@/views/UsuarioHomeView.vue'),
+          meta: { mode: 'usuario' },
         },
         {
           path: 'usuario',
@@ -97,6 +129,24 @@ const router = createRouter({
           component: () => import('@/views/UsuarioSorteosView.vue'),
           meta: { mode: 'usuario' },
         },
+        {
+          path: 'usuario/faq',
+          name: 'usuario-faq',
+          component: () => import('@/views/UsuarioFaqView.vue'),
+          meta: { mode: 'usuario' },
+        },
+        {
+          path: 'usuario/juego-responsable',
+          name: 'usuario-juego-responsable',
+          component: () => import('@/views/UsuarioJuegoResponsableView.vue'),
+          meta: { mode: 'usuario' },
+        },
+        {
+          path: 'usuario/condiciones',
+          name: 'usuario-condiciones',
+          component: () => import('@/views/UsuarioCondicionesView.vue'),
+          meta: { mode: 'usuario' },
+        },
       ],
     },
     {
@@ -118,7 +168,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.guest && auth.isAuthenticated) {
-    return { name: 'usuario' }
+    return { name: 'usuario-home' }
   }
 
   if (auth.isAuthenticated && !auth.user) {

@@ -239,13 +239,27 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page stack cartera">
-    <div class="section-header">
-      <h1 class="section-title">Mi cartera</h1>
-      <p class="section-subtitle">Gestiona tus participaciones digitalizadas.</p>
+  <section class="app-tab-view app-sheet-view cartera">
+    <div class="cartera-sheet-head">
+      <div class="cartera-title-line">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+        <h2>Mi Cartera</h2>
+      </div>
+      <p>Gestiona tus participaciones</p>
     </div>
 
-    <form class="filters-card stack" @submit.prevent="applyFilters">
+    <div class="cartera-actions-row">
+      <RouterLink class="soft-action-btn" :to="{ name: 'usuario-digitalizar' }">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z"/></svg>
+        <span>Digitalizar /<br />Vincular</span>
+      </RouterLink>
+      <RouterLink class="soft-action-btn" :to="{ name: 'usuario-cobrar' }">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
+        <span>{{ hayCobrables ? 'Cobrar/' : 'Cobrar/' }}<br />Gestionar</span>
+      </RouterLink>
+    </div>
+
+    <form class="filters-card" @submit.prevent="applyFilters">
       <label class="field">
         <span>Desde</span>
         <input v-model="filters.date_from" type="date" />
@@ -258,32 +272,8 @@ onMounted(() => {
         <input v-model="filters.include_expired" type="checkbox" />
         Incluir caducadas
       </label>
-      <button class="btn" type="submit">Filtrar</button>
+      <button class="pill-btn pill-btn--dark filters-submit" type="submit">Filtrar</button>
     </form>
-
-    <div class="actions-row">
-      <RouterLink class="btn-outline" :to="{ name: 'usuario-digitalizar' }">Digitalizar / Escanear</RouterLink>
-      <button class="btn-outline" type="button" @click="modal = 'codigo'">Vincular código</button>
-      <RouterLink
-        v-if="hayCobrables"
-        class="btn"
-        :to="{ name: 'usuario-cobrar' }"
-      >
-        Cobrar premios
-      </RouterLink>
-      <RouterLink
-        v-else
-        class="btn-outline"
-        :to="{ name: 'usuario-cobrar' }"
-      >
-        Cobrar / Donar
-      </RouterLink>
-      <RouterLink class="btn-outline" :to="{ name: 'usuario-historial' }">Historial</RouterLink>
-      <RouterLink class="btn-outline" :to="{ name: 'usuario-notificaciones' }">
-        Notificaciones
-      </RouterLink>
-      <RouterLink class="btn-outline" :to="{ name: 'usuario-perfil' }">Perfil</RouterLink>
-    </div>
 
     <p v-if="feedback" class="feedback-ok">{{ feedback }}</p>
     <p v-if="error" class="error">{{ error }}</p>
@@ -294,7 +284,7 @@ onMounted(() => {
         <div class="empty-state-icon">👛</div>
         <h3>Sin participaciones</h3>
         <p>No tienes participaciones aún. Usa Digitalizar o el panel de Comprobar.</p>
-        <RouterLink class="btn-outline" style="margin-top:12px" :to="{ name: 'usuario-digitalizar' }">
+        <RouterLink class="pill-btn pill-btn--white" style="margin-top:12px" :to="{ name: 'usuario-digitalizar' }">
           Digitalizar primera participación
         </RouterLink>
       </div>
@@ -475,12 +465,23 @@ onMounted(() => {
 <style scoped>
 .filters-card {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.65rem 0.6rem;
   align-items: end;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-bottom: 1rem;
 }
 .filters-card .field {
   margin: 0;
+  min-width: 0;
+}
+.filters-card .field input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .filters-card .check {
   grid-column: 1 / -1;
@@ -489,8 +490,12 @@ onMounted(() => {
   align-items: center;
   font-size: 0.88rem;
 }
-.filters-card .btn {
+.filters-card .filters-submit {
   grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem 1rem;
+  font-size: 0.9rem;
 }
 .participacion-card.dim {
   opacity: 0.7;

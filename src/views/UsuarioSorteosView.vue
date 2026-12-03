@@ -15,10 +15,19 @@ function toggle(id: number) {
 </script>
 
 <template>
-  <section class="page stack">
-    <div class="section-header">
-      <h1 class="section-title">Sorteos</h1>
-      <p class="section-subtitle">Resultados recientes para consultar desde tu zona de usuario.</p>
+  <section class="app-tab-view app-sheet-view">
+    <div class="sorteos-sheet-head">
+      <div class="cartera-sheet-head" style="margin-bottom: 0">
+        <div class="cartera-title-line">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 2.4 3.4-.5.5 3.4L20.7 9.7l-1.5 3 1.5 3-2.4 2.4-.5 3.4-3.4-.5L12 22l-2.4-2.4-3.4.5-.5-3.4L3.3 14.3l1.5-3-1.5-3 2.4-2.4.5-3.4 3.4.5Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <h2>Resultados</h2>
+        </div>
+        <p>Todos los sorteos en un vistazo</p>
+      </div>
+      <div class="loteria-nacional-badge" aria-label="Lotería Nacional">
+        <img src="/web/app-icons/lottery-blue.svg" alt="" width="28" height="28" />
+        <span>Lotería<br />Nacional</span>
+      </div>
     </div>
 
     <p v-if="lotteries.loading" class="muted">Cargando sorteos…</p>

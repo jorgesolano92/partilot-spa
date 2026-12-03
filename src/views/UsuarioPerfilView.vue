@@ -1,33 +1,88 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
+import type { User } from '@/types'
 
 const auth = useAuthStore()
 const loading = ref(false)
+const saving = ref(false)
 const error = ref<string | null>(null)
+const success = ref<string | null>(null)
 
-const displayName = computed(() => {
-  if (!auth.user) return '—'
-  return [auth.user.name, auth.user.last_name, auth.user.last_name2].filter(Boolean).join(' ') || '—'
+const form = reactive({
+  name: '',
+  last_name: '',
+  email: '',
+  phone: '',
+  nif_cif: '',
 })
 
-const roleSummary = computed(() => {
-  const parts: string[] = []
-  if (auth.canVendedor) parts.push('Vendedor')
-  if (auth.canGestor) parts.push('Gestor')
-  return parts.length ? parts.join(' · ') : '—'
-})
+const nifLocked = ref(false)
+
+function hydrateFromUser(user: User | null) {
+  if (!user) return
+  form.name = user.name || ''
+  form.last_name = user.last_name || ''
+  form.email = user.email || ''
+  form.phone = (user as User & { phone?: string | null }).phone || ''
+  form.nif_cif = user.nif_cif || ''
+  nifLocked.value = Boolean(user.nif_cif)
+}
+
+watch(
+  () => auth.user,
+  (user) => hydrateFromUser(user),
+  { immediate: true },
+)
 
 async function refresh() {
   loading.value = true
   error.value = null
   try {
-    await auth.refresh()
+    await auth.fetchUser()
+    hydrateFromUser(auth.user)
   } catch {
-    error.value = 'No se pudo actualizar el perfil.'
+    error.value = 'No se pudo cargar el perfil.'
   } finally {
     loading.value = false
+  }
+}
+
+async function onSubmit() {
+  saving.value = true
+  error.value = null
+  success.value = null
+  try {
+    const payload: Record<string, string> = {
+      name: form.name.trim(),
+      last_name: form.last_name.trim(),
+      phone: form.phone.trim(),
+    }
+    if (!nifLocked.value && form.nif_cif.trim()) {
+      payload.nif_cif = form.nif_cif.trim().toUpperCase()
+    }
+
+    const { data } = await api.put<{ success?: boolean; message?: string; user?: User }>('/profile', payload)
+    if (data.user) {
+      auth.user = data.user
+      hydrateFromUser(data.user)
+    } else {
+      await auth.fetchUser()
+      hydrateFromUser(auth.user)
+    }
+    success.value = data.message || 'Perfil actualizado.'
+  } catch (e: unknown) {
+    const err = e as {
+      response?: { data?: { message?: string; errors?: Record<string, string[]> } }
+    }
+    const firstFieldError = err.response?.data?.errors
+      ? Object.values(err.response.data.errors)[0]?.[0]
+      : null
+    error.value = firstFieldError || err.response?.data?.message || 'No se pudo guardar el perfil.'
+  } finally {
+    saving.value = false
   }
 }
 
@@ -37,58 +92,63 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page stack">
-    <RouterLink class="page-back" :to="{ name: 'usuario' }">← Volver a cartera</RouterLink>
-    <div class="section-header">
-      <h1 class="section-title">Mi perfil</h1>
-      <p class="section-subtitle">Datos de tu cuenta (lectura). La edición completa llegará cuando la API de perfil esté activa.</p>
+  <section class="app-tab-view">
+    <div class="app-page-title">
+      <h2>Mi Perfil</h2>
+      <p>Datos de tu cuenta</p>
     </div>
 
-    <p v-if="loading" class="muted">Actualizando…</p>
-    <p v-if="error" class="error">{{ error }}</p>
+    <form class="app-white-card" @submit.prevent="onSubmit">
+      <div class="pill-input-wrap pill-input-wrap--bordered">
+        <input v-model="form.name" type="text" name="name" placeholder="Nombre" required autocomplete="given-name" />
+      </div>
+      <div class="pill-input-wrap pill-input-wrap--bordered">
+        <input
+          v-model="form.last_name"
+          type="text"
+          name="last_name"
+          placeholder="Apellidos"
+          autocomplete="family-name"
+        />
+      </div>
+      <div class="pill-input-wrap pill-input-wrap--bordered">
+        <input v-model="form.email" type="email" name="email" disabled autocomplete="email" />
+      </div>
+      <div class="pill-input-wrap pill-input-wrap--bordered">
+        <input v-model="form.phone" type="tel" name="phone" placeholder="Teléfono" autocomplete="tel" />
+      </div>
+      <div class="pill-input-wrap pill-input-wrap--bordered">
+        <input
+          v-model="form.nif_cif"
+          type="text"
+          name="nif_cif"
+          placeholder="NIF / NIE / CIF"
+          :disabled="nifLocked"
+          autocomplete="off"
+        />
+      </div>
+      <p v-if="nifLocked" class="muted tiny">El documento de identidad no se puede modificar una vez guardado.</p>
 
-    <div class="box">
-      <p><span>Nombre</span> <strong>{{ displayName }}</strong></p>
-      <p><span>Email</span> <strong>{{ auth.user?.email || '—' }}</strong></p>
-      <p><span>NIF/CIF</span> <strong>{{ auth.user?.nif_cif || '—' }}</strong></p>
-      <p v-if="auth.canVendedor || auth.canGestor">
-        <span>Roles</span>
-        <strong>{{ roleSummary }}</strong>
-      </p>
-    </div>
+      <div v-if="error" class="app-alert">{{ error }}</div>
+      <div v-if="success" class="app-alert" style="background: #ecfdf5; color: #065f46">{{ success }}</div>
 
-    <div class="row">
-      <button class="btn btn-ghost" type="button" :disabled="loading" @click="refresh">
-        Actualizar
+      <button class="pill-btn pill-btn--dark" type="submit" :disabled="saving || loading">
+        {{ saving ? 'Guardando…' : 'Guardar cambios' }}
       </button>
-      <RouterLink class="btn btn-ghost" :to="{ name: 'usuario-notificaciones' }">
+      <RouterLink
+        class="pill-btn pill-btn--white"
+        :to="{ name: 'usuario-notificaciones' }"
+        style="margin-top: 12px; text-align: center"
+      >
         Notificaciones
       </RouterLink>
-      <RouterLink class="btn btn-ghost" :to="{ name: 'usuario-historial' }">Historial</RouterLink>
-    </div>
+    </form>
   </section>
 </template>
 
 <style scoped>
-h2 {
-  margin: 0 0 0.25rem;
-}
-.box {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 0.9rem 1rem;
-  background: #fff;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-.box p {
+.tiny {
   margin: 0;
-  display: flex;
-  justify-content: space-between;
-  gap: 0.8rem;
-}
-.box span {
-  color: var(--muted);
+  font-size: 0.78rem;
 }
 </style>

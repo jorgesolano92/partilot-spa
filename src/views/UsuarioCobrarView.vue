@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import { api } from '@/api/client'
 import { money } from '@/lib/format'
 import {
@@ -425,25 +424,31 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page stack cobrar">
-    <RouterLink class="page-back" :to="{ name: 'usuario' }">← Volver a cartera</RouterLink>
-
-    <div class="section-header">
-      <h1 class="section-title">Cobrar / Donar</h1>
-      <p class="section-subtitle">Gestiona premios desbloqueados para cobro online, igual que en la app.</p>
+  <section class="app-tab-view app-sheet-view cobrar">
+    <div class="cartera-sheet-head">
+      <div class="cartera-title-line">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
+        <h2>Cobrar / Gestionar</h2>
+      </div>
+      <p>Gestiona tus participaciones</p>
     </div>
 
-    <div v-if="step === 'lista'" class="row modes">
-      <button class="btn" :class="{ 'btn-ghost': mode !== 'cobro' }" type="button" @click="setMode('cobro')">
-        Cobrar
+    <div v-if="step === 'lista'" class="cartera-actions-row">
+      <button
+        class="soft-action-btn"
+        :class="{ 'soft-action-btn--dark': mode === 'cobro' }"
+        type="button"
+        @click="setMode('cobro')"
+      >
+        <span>Cobrar<br />Participación/es</span>
       </button>
       <button
-        class="btn"
-        :class="{ 'btn-ghost': mode !== 'donacion' }"
+        class="soft-action-btn"
+        :class="{ 'soft-action-btn--dark': mode === 'donacion' }"
         type="button"
         @click="setMode('donacion')"
       >
-        Donar / código
+        <span>Donar / Generar<br />código recarga</span>
       </button>
     </div>
 

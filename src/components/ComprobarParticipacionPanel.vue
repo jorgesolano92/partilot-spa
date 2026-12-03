@@ -4,6 +4,13 @@ import { api } from '@/api/client'
 import { formatDrawDate } from '@/lib/lottery'
 import type { DrawStatus, PublicCheckResponse, PublicCheckTicket } from '@/types'
 
+withDefaults(
+  defineProps<{
+    variant?: 'card' | 'rail'
+  }>(),
+  { variant: 'card' },
+)
+
 const referencia = ref('')
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -73,7 +80,41 @@ async function consultar() {
 </script>
 
 <template>
-  <aside class="panel card stack">
+  <div v-if="variant === 'rail'" class="side-info-card">
+    <h3>Comprobar</h3>
+    <p class="side-sub">Consulta si una participación tiene premio.</p>
+    <form class="side-checker-form" @submit.prevent="consultar">
+      <label class="side-label" for="side-checker-ref">Nº de seguridad</label>
+      <input
+        id="side-checker-ref"
+        v-model="referencia"
+        type="text"
+        inputmode="numeric"
+        maxlength="32"
+        placeholder="Ej. 533748362332119235283"
+        autocomplete="off"
+        required
+      />
+      <button type="submit" class="pill-btn pill-btn--dark side-submit-btn" :disabled="loading || !referencia.trim()">
+        {{ loading ? 'Comprobando…' : 'Comprobar premio' }}
+      </button>
+    </form>
+    <div v-if="error" class="app-alert" style="margin-top: 0.75rem; margin-bottom: 0">{{ error }}</div>
+    <div v-if="ticket" class="result stack" style="margin-top: 0.75rem">
+      <strong>{{ ticket.lottery?.name || 'Sorteo' }}</strong>
+      <p class="muted tiny">{{ formatDrawDate(ticket.lottery?.draw_date) }}</p>
+      <div class="badge" :class="drawStatus === 'completed' ? 'done' : 'pending'">
+        {{ drawStatusLabel }}
+        <template v-if="prizeStatus === 'winner'">
+          · {{ Number(ticket.prize_info?.prize_amount ?? 0).toFixed(2) }} €
+        </template>
+        <template v-if="prizeStatus === 'no_prize'"> · Sin premio</template>
+      </div>
+      <button class="pill-btn pill-btn--white" type="button" style="margin-top: 0.5rem" @click="reset">Nueva consulta</button>
+    </div>
+  </div>
+
+  <aside v-else class="panel card stack">
     <div>
       <h2>Comprobar</h2>
       <p class="muted">Consulta si una participación tiene premio (como en la app).</p>

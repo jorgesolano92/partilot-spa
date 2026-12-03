@@ -68,14 +68,14 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
         <div class="header-actions">
           <RouterLink
             v-if="auth.isAuthenticated"
-            :to="{ name: 'usuario' }"
+            :to="{ name: 'usuario-home' }"
             class="btn btn-brand"
           >
-            Mi cartera
+            Mi zona
           </RouterLink>
           <template v-else>
             <RouterLink :to="{ name: 'login' }" class="btn btn-glass">Entrar</RouterLink>
-            <RouterLink :to="{ name: 'registro' }" class="btn btn-brand">Zona de Usuario</RouterLink>
+            <RouterLink :to="{ name: 'welcome' }" class="btn btn-brand">Zona de Usuario</RouterLink>
           </template>
           <button
             type="button"
@@ -94,7 +94,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
         <a href="#como-funciona" @click="mobileOpen = false">Cómo funciona</a>
         <a href="#comprobar" @click="mobileOpen = false">Comprobar</a>
         <a href="#app" @click="mobileOpen = false">App y Zona de Usuario</a>
-        <RouterLink :to="{ name: auth.isAuthenticated ? 'usuario' : 'login' }" class="btn btn-brand" style="justify-content: center; margin-top: 0.35rem" @click="mobileOpen = false">
+        <RouterLink :to="{ name: auth.isAuthenticated ? 'usuario-home' : 'welcome' }" class="btn btn-brand" style="justify-content: center; margin-top: 0.35rem" @click="mobileOpen = false">
           Zona de Usuario
         </RouterLink>
       </nav>
@@ -119,7 +119,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
                 Comprueba premios, digitaliza tu QR y gestiona cartera, cobro o donación desde la Zona de Usuario.
               </p>
               <div class="hero-ctas">
-                <RouterLink :to="{ name: auth.isAuthenticated ? 'usuario' : 'login' }" class="btn btn-brand">
+                <RouterLink :to="{ name: auth.isAuthenticated ? 'usuario-home' : 'welcome' }" class="btn btn-brand">
                   Entrar a Zona de Usuario
                 </RouterLink>
                 <a href="#comprobar" class="btn btn-glass">Comprobar participación</a>
@@ -241,7 +241,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 
             <div class="checker-card-footer">
               <span style="font-size: 0.85rem; color: var(--muted)">¿Quieres gestionar tu cartera o cobrar un premio?</span>
-              <RouterLink :to="{ name: auth.isAuthenticated ? 'usuario' : 'login' }" class="btn btn-brand" style="padding: 0.55rem 1.05rem; font-size: 0.85rem">
+              <RouterLink :to="{ name: auth.isAuthenticated ? 'usuario-home' : 'welcome' }" class="btn btn-brand" style="padding: 0.55rem 1.05rem; font-size: 0.85rem">
                 Ir a Zona de Usuario
               </RouterLink>
             </div>
@@ -267,7 +267,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
               Accede a la Zona de Usuario para escanear QR, recibir premios y canjear o donar.
             </p>
             <div class="hero-ctas">
-              <RouterLink :to="{ name: auth.isAuthenticated ? 'usuario' : 'login' }" class="btn btn-brand">
+              <RouterLink :to="{ name: auth.isAuthenticated ? 'usuario-home' : 'welcome' }" class="btn btn-brand">
                 Ir a Zona de Usuario
               </RouterLink>
             </div>

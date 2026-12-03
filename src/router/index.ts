@@ -5,6 +5,12 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
+      path: '/',
+      name: 'landing',
+      component: () => import('@/views/LandingView.vue'),
+      meta: { public: true },
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('@/views/LoginView.vue'),
@@ -26,16 +32,28 @@ const router = createRouter({
       path: '/restablecer-contrasena',
       name: 'restablecer-contrasena',
       component: () => import('@/views/ResetPasswordView.vue'),
+      meta: { public: true },
     },
     {
-      path: '/',
+      path: '/terminos-y-condiciones',
+      name: 'terminos',
+      component: () => import('@/views/LegalView.vue'),
+      meta: { public: true, legal: 'terminos' },
+    },
+    {
+      path: '/juego-responsable',
+      name: 'juego-responsable',
+      component: () => import('@/views/LegalView.vue'),
+      meta: { public: true, legal: 'juego' },
+    },
+    {
+      path: '/app',
       component: () => import('@/layouts/AppShell.vue'),
       meta: { requiresAuth: true },
       children: [
         {
           path: '',
-          name: 'home',
-          component: () => import('@/views/HomeView.vue'),
+          redirect: { name: 'usuario' },
         },
         {
           path: 'usuario',
@@ -68,68 +86,28 @@ const router = createRouter({
           meta: { mode: 'usuario' },
         },
         {
-          path: 'vendedor',
-          name: 'vendedor',
-          component: () => import('@/views/VendedorView.vue'),
-          meta: { mode: 'vendedor' },
+          path: 'usuario/digitalizar',
+          name: 'usuario-digitalizar',
+          component: () => import('@/views/UsuarioDigitalizarView.vue'),
+          meta: { mode: 'usuario' },
         },
         {
-          path: 'vendedor/venta',
-          name: 'vendedor-venta',
-          component: () => import('@/views/VendedorVentaView.vue'),
-          meta: { mode: 'vendedor' },
-        },
-        {
-          path: 'vendedor/participaciones',
-          name: 'vendedor-participaciones',
-          component: () => import('@/views/VendedorParticipacionesView.vue'),
-          meta: { mode: 'vendedor' },
-        },
-        {
-          path: 'vendedor/ventas',
-          name: 'vendedor-ventas',
-          component: () => import('@/views/VendedorVentasView.vue'),
-          meta: { mode: 'vendedor' },
-        },
-        {
-          path: 'gestor',
-          name: 'gestor',
-          component: () => import('@/views/GestorView.vue'),
-          meta: { mode: 'gestor' },
-        },
-        {
-          path: 'gestor/entidad',
-          name: 'gestor-entidad',
-          component: () => import('@/views/SelectEntityView.vue'),
-          meta: { mode: 'gestor' },
-        },
-        {
-          path: 'gestor/participaciones',
-          name: 'gestor-participaciones',
-          component: () => import('@/views/GestorParticipacionesView.vue'),
-          meta: { mode: 'gestor' },
-        },
-        {
-          path: 'gestor/vendedores',
-          name: 'gestor-vendedores',
-          component: () => import('@/views/GestorVendedoresView.vue'),
-          meta: { mode: 'gestor' },
-        },
-        {
-          path: 'gestor/devolucion',
-          name: 'gestor-devolucion',
-          component: () => import('@/views/GestorDevolucionView.vue'),
-          meta: { mode: 'gestor' },
-        },
-        {
-          path: 'gestor/pago',
-          name: 'gestor-pago',
-          component: () => import('@/views/GestorPagoView.vue'),
-          meta: { mode: 'gestor' },
+          path: 'usuario/sorteos',
+          name: 'usuario-sorteos',
+          component: () => import('@/views/UsuarioSorteosView.vue'),
+          meta: { mode: 'usuario' },
         },
       ],
     },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/',
+    },
   ],
+  scrollBehavior(to) {
+    if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    return { top: 0 }
+  },
 })
 
 router.beforeEach(async (to) => {
@@ -140,7 +118,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.guest && auth.isAuthenticated) {
-    return { name: 'home' }
+    return { name: 'usuario' }
   }
 
   if (auth.isAuthenticated && !auth.user) {
@@ -152,37 +130,8 @@ router.beforeEach(async (to) => {
     }
   }
 
-  if (to.meta.mode === 'vendedor' && !auth.canVendedor) {
-    return { name: 'home' }
-  }
-  if (to.meta.mode === 'gestor' && !auth.canGestor) {
-    return { name: 'home' }
-  }
-
-  if (to.meta.mode === 'usuario' || to.meta.mode === 'vendedor' || to.meta.mode === 'gestor') {
-    auth.setMode(to.meta.mode)
-  }
-
-  if (to.meta.mode === 'gestor' && auth.managerEntities.length === 1) {
-    const only = auth.managerEntities[0]
-    if (only && auth.activeEntityId !== only.id) {
-      auth.setActiveEntity(only.id)
-    }
-    if (to.name === 'gestor-entidad') {
-      return { name: 'gestor-participaciones' }
-    }
-    if (to.name === 'gestor') {
-      return { name: 'gestor-participaciones' }
-    }
-  }
-
-  if (
-    to.meta.mode === 'gestor' &&
-    to.name !== 'gestor-entidad' &&
-    auth.managerEntities.length > 1 &&
-    !auth.activeEntityId
-  ) {
-    return { name: 'gestor-entidad' }
+  if (auth.isAuthenticated) {
+    auth.setMode('usuario')
   }
 
   return true

@@ -1,19 +1,14 @@
 <script setup lang="ts">
-import { asset } from '@/lib/asset'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
-import type { AppMode, UnreadCountResponse } from '@/types'
-import ComprobarParticipacionPanel from '@/components/ComprobarParticipacionPanel.vue'
+import type { UnreadCountResponse } from '@/types'
 import PendingInvitationBanner from '@/components/PendingInvitationBanner.vue'
-import SorteosPanel from '@/components/SorteosPanel.vue'
-
-type MobileTab = 'comprobar' | 'home' | 'sorteos'
 
 const auth = useAuthStore()
 const router = useRouter()
-const mobileTab = ref<MobileTab>('home')
+const route = useRoute()
 const unreadCount = ref(0)
 let unreadTimer: ReturnType<typeof setInterval> | null = null
 
@@ -22,7 +17,14 @@ const displayName = computed(() => {
   return [auth.user.name, auth.user.last_name].filter(Boolean).join(' ')
 })
 
-const showUsuarioMode = computed(() => auth.canVendedor || auth.canGestor)
+const activeTab = computed(() => {
+  const name = String(route.name || '')
+  if (name.includes('digitalizar')) return 'digitalizar'
+  if (name.includes('historial')) return 'historial'
+  if (name.includes('sorteos')) return 'sorteos'
+  if (name.includes('perfil') || name.includes('notificaciones') || name.includes('cobrar')) return 'perfil'
+  return 'cartera'
+})
 
 async function refreshUnread() {
   if (!auth.isAuthenticated) {
@@ -37,24 +39,9 @@ async function refreshUnread() {
   }
 }
 
-function goMode(next: AppMode) {
-  mobileTab.value = 'home'
-  if (next === 'gestor') {
-    auth.enterGestorMode()
-    if (auth.managerEntities.length > 1) {
-      router.push({ name: 'gestor-entidad' })
-      return
-    }
-    router.push({ name: 'gestor-participaciones' })
-    return
-  }
-  auth.setMode(next)
-  router.push({ name: next })
-}
-
 function logout() {
   auth.logout()
-  router.push({ name: 'login' })
+  router.push({ name: 'landing' })
 }
 
 watch(
@@ -73,6 +60,7 @@ function onVisibilityChange() {
 }
 
 onMounted(() => {
+  auth.setMode('usuario')
   void refreshUnread()
   unreadTimer = setInterval(() => {
     void refreshUnread()
@@ -87,336 +75,169 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="shell">
-    <header class="top">
-      <div class="brand-block">
-        <RouterLink class="brand" to="/">
-          <img :src="asset('assets/logo_menu.svg')" alt="Partilot" class="brand-logo" />
-        </RouterLink>
-      </div>
-      <div class="top-right">
+  <div class="user-shell">
+    <header class="user-top">
+      <RouterLink class="brand" :to="{ name: 'usuario' }">
+        <img src="/web/svg/logo_menu.svg" alt="Partilot" class="brand-logo" />
+      </RouterLink>
+      <div class="user-top-right">
         <RouterLink
           class="bell"
           :to="{ name: 'usuario-notificaciones' }"
           title="Notificaciones"
           aria-label="Notificaciones"
         >
-          <svg width="20" height="20" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
             <path d="M427 168.8A178.45 178.45 0 0 0 256 64C147.45 64 59.6 147.8 49.59 254.5A16 16 0 0 0 65.49 272h30.1a14 14 0 0 0 13.96-13.29A145 145 0 0 1 256 96a145.53 145.53 0 0 1 146.2 162.64 14 14 0 0 0 13.95 13.36h30.1a16 16 0 0 0 15.49-17.32zM441.33 289.6A16 16 0 0 0 427 272H85a16 16 0 0 0-14.33 17.6C80.51 370.57 157.07 448 256 448s175.49-77.43 185.33-158.4z"/>
           </svg>
           <span v-if="unreadCount > 0" class="badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
         </RouterLink>
-        <RouterLink class="btn btn-ghost tiny-link" :to="{ name: 'usuario-perfil' }">Perfil</RouterLink>
         <div class="who">
           <strong>{{ displayName }}</strong>
-          <span v-if="auth.mode === 'gestor' && auth.activeEntity" class="muted tiny">
-            {{ auth.activeEntity.name }}
-          </span>
+          <span class="muted tiny">Zona de usuario</span>
         </div>
         <button class="btn btn-ghost" type="button" @click="logout">Salir</button>
       </div>
     </header>
 
-    <nav class="modes">
-      <button
-        v-if="showUsuarioMode"
-        class="mode"
-        :class="{ active: auth.mode === 'usuario' }"
-        type="button"
-        @click="goMode('usuario')"
-      >
-        Usuario
-      </button>
-      <button
-        v-if="auth.canVendedor"
-        class="mode"
-        :class="{ active: auth.mode === 'vendedor' }"
-        type="button"
-        @click="goMode('vendedor')"
-      >
-        Vendedor
-      </button>
-      <button
-        v-if="auth.canGestor"
-        class="mode"
-        :class="{ active: auth.mode === 'gestor' }"
-        type="button"
-        @click="goMode('gestor')"
-      >
-        Gestor
-      </button>
-    </nav>
-
     <PendingInvitationBanner :refresh-key="unreadCount" @answered="refreshUnread" />
 
-    <div class="workspace" :class="`tab-${mobileTab}`">
-      <ComprobarParticipacionPanel class="col col-side col-comprobar" />
-      <main class="col col-main">
-        <RouterView />
-      </main>
-      <SorteosPanel class="col col-side col-sorteos" />
-    </div>
+    <main class="user-main">
+      <RouterView />
+    </main>
 
-    <nav class="mobile-tabs" aria-label="Navegación">
-      <button
-        type="button"
-        class="tab"
-        :class="{ active: mobileTab === 'comprobar' }"
-        @click="mobileTab = 'comprobar'"
-      >
-        <img
-          :src="mobileTab === 'comprobar' ? asset('assets/menu/escaner_s.svg') : asset('assets/menu/escaner.svg')"
-          alt=""
-          class="tab-icon"
-        />
-        <span>Comprobar</span>
-      </button>
-      <button
-        type="button"
-        class="tab"
-        :class="{ active: mobileTab === 'home' }"
-        @click="mobileTab = 'home'"
-      >
-        <img
-          :src="mobileTab === 'home' ? asset('assets/menu/home_s.svg') : asset('assets/menu/home.svg')"
-          alt=""
-          class="tab-icon"
-        />
-        <span>Home</span>
-      </button>
-      <button
-        type="button"
-        class="tab"
-        :class="{ active: mobileTab === 'sorteos' }"
-        @click="mobileTab = 'sorteos'"
-      >
-        <img
-          :src="mobileTab === 'sorteos' ? asset('assets/menu/sorteos_s.svg') : asset('assets/menu/sorteos.svg')"
-          alt=""
-          class="tab-icon"
-        />
+    <nav class="user-tabs" aria-label="Navegación usuario">
+      <RouterLink class="tab" :class="{ active: activeTab === 'cartera' }" :to="{ name: 'usuario' }">
+        <img :src="activeTab === 'cartera' ? '/web/app-icons/menu/cartera_s.svg' : '/web/app-icons/menu/cartera.svg'" alt="" />
+        <span>Cartera</span>
+      </RouterLink>
+      <RouterLink class="tab" :class="{ active: activeTab === 'digitalizar' }" :to="{ name: 'usuario-digitalizar' }">
+        <img :src="activeTab === 'digitalizar' ? '/web/app-icons/menu/escaner_s.svg' : '/web/app-icons/menu/escaner.svg'" alt="" />
+        <span>Escanear</span>
+      </RouterLink>
+      <RouterLink class="tab" :class="{ active: activeTab === 'sorteos' }" :to="{ name: 'usuario-sorteos' }">
+        <img :src="activeTab === 'sorteos' ? '/web/app-icons/menu/sorteos_s.svg' : '/web/app-icons/menu/sorteos.svg'" alt="" />
         <span>Sorteos</span>
-      </button>
+      </RouterLink>
+      <RouterLink class="tab" :class="{ active: activeTab === 'historial' }" :to="{ name: 'usuario-historial' }">
+        <img :src="activeTab === 'historial' ? '/web/app-icons/menu/historial_s.svg' : '/web/app-icons/menu/historial.svg'" alt="" />
+        <span>Historial</span>
+      </RouterLink>
+      <RouterLink class="tab" :class="{ active: activeTab === 'perfil' }" :to="{ name: 'usuario-perfil' }">
+        <img :src="activeTab === 'perfil' ? '/web/app-icons/menu/home_s.svg' : '/web/app-icons/menu/home.svg'" alt="" />
+        <span>Perfil</span>
+      </RouterLink>
     </nav>
   </div>
 </template>
 
 <style scoped>
-.shell {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 1.25rem 1rem 2rem;
+.user-shell {
   min-height: 100vh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0.85rem 0.85rem 5.5rem;
   display: flex;
   flex-direction: column;
+  background: #f6f7f9;
 }
-.brand-block {
-  display: flex;
-  align-items: center;
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-.top {
+.user-top {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
   align-items: center;
-  margin-bottom: 1rem;
-}
-.tiny {
-  margin: 0.15rem 0 0;
-  font-size: 0.85rem;
-}
-.top-right {
-  display: flex;
   gap: 0.75rem;
-  align-items: center;
+  margin-bottom: 0.75rem;
 }
-.bell {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: #fff;
-  text-decoration: none;
-  color: var(--ink);
-}
-.bell svg {
+.brand-logo {
+  height: 22px;
+  width: auto;
   display: block;
 }
-.tiny-link {
-  padding: 0.4rem 0.75rem;
-  text-decoration: none;
-  font-size: 0.85rem;
-  color: var(--ink);
-}
-.badge {
-  position: absolute;
-  top: -0.35rem;
-  right: -0.35rem;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.25rem;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.68rem;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  line-height: 1;
+.user-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
 }
 .who {
   text-align: right;
-  display: flex;
+  display: none;
   flex-direction: column;
+  line-height: 1.15;
 }
-.modes {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
+.tiny {
+  font-size: 0.75rem;
+}
+.bell {
+  position: relative;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
   background: #fff;
-  border-radius: 999px;
-  padding: 0.35rem;
-  width: fit-content;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-.mode {
-  border: none;
-  background: transparent;
-  border-radius: 999px;
-  padding: 0.55rem 1rem;
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--muted);
-}
-.mode.active {
-  background: var(--primary);
-  color: #fff;
-}
-.workspace {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 1rem;
-  align-items: stretch;
+  place-items: center;
+  color: #111;
+  text-decoration: none;
+}
+.badge {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  background: #f49200;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  padding: 0 0.2rem;
+}
+.user-main {
   flex: 1;
   min-height: 0;
 }
-.col {
-  min-height: 520px;
-  max-height: calc(100vh - 170px);
-  overflow: auto;
+.user-tabs {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0.75rem;
+  width: min(720px - 1.7rem, calc(100% - 1.2rem));
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.15rem;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e5e7eb;
+  border-radius: 1.15rem;
+  padding: 0.35rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(8px);
+  z-index: 40;
 }
-.col-comprobar {
-  grid-column: span 3;
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  text-decoration: none;
+  color: #6b7280;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.4rem 0.2rem;
+  border-radius: 0.85rem;
 }
-.col-main {
-  grid-column: span 6;
-  min-height: 520px;
-  background: transparent;
-  box-shadow: none;
-  border: none;
-  padding: 0;
+.tab img {
+  width: 22px;
+  height: 22px;
 }
-.col-sorteos {
-  grid-column: span 3;
+.tab.active {
+  color: #111;
+  background: #f3f4f6;
 }
-.mobile-tabs {
-  display: none;
-}
-@media (max-width: 900px) {
-  .shell {
-    padding: 0.85rem 0.85rem 5.5rem;
-    max-width: none;
-  }
-  .tiny {
-    display: none;
-  }
-  .workspace {
-    grid-template-columns: 1fr;
-    flex: 1;
-  }
-  .col,
-  .col-comprobar,
-  .col-main,
-  .col-sorteos {
-    grid-column: 1 / -1;
-    max-height: none;
-    min-height: 0;
-  }
-  .col-side {
-    display: none;
-  }
-  .workspace.tab-comprobar .col-comprobar {
-    display: block;
-  }
-  .workspace.tab-comprobar .col-main,
-  .workspace.tab-comprobar .col-sorteos {
-    display: none;
-  }
-  .workspace.tab-sorteos .col-sorteos {
-    display: block;
-  }
-  .workspace.tab-sorteos .col-main,
-  .workspace.tab-sorteos .col-comprobar {
-    display: none;
-  }
-  .mobile-tabs {
+@media (min-width: 640px) {
+  .who {
     display: flex;
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    z-index: 20;
-    width: min(92%, 420px);
-    background: var(--tab-bar);
-    border-radius: 50px;
-    padding: 8px 10px;
-    justify-content: space-around;
-    gap: 0.35rem;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
-  }
-  .tab {
-    flex: 1;
-    border: none;
-    background: transparent;
-    padding: 0.35rem 0.25rem;
-    font-weight: 600;
-    font-size: 0.68rem;
-    color: rgba(255, 255, 255, 0.85);
-    cursor: pointer;
-    border-radius: 999px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.15rem;
-    min-height: 58px;
-  }
-  .tab-icon {
-    width: 22px;
-    height: 22px;
-    object-fit: contain;
-  }
-  .tab.active {
-    color: var(--ink);
-    background: #fff;
-    min-width: 64px;
-    max-width: 64px;
-    min-height: 64px;
-    max-height: 64px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-  }
-  .tab span {
-    line-height: 1.1;
-    white-space: nowrap;
   }
 }
 </style>

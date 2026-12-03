@@ -78,11 +78,8 @@ export const useAuthStore = defineStore('auth', () => {
       setActiveEntity(null)
     }
 
-    if (!mode.value) {
-      if (data.seller) setMode('vendedor')
-      else if (data.manager) setMode('gestor')
-      else setMode('usuario')
-    }
+    // Esta rama es panel web solo usuario (vendedor/gestor viven en la app móvil).
+    setMode('usuario')
   }
 
   async function login(email: string, password: string) {

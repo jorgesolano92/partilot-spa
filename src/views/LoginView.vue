@@ -16,7 +16,10 @@ async function onSubmit() {
   localError.value = null
   try {
     await auth.login(email.value.trim(), password.value)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    const redirect =
+      typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/app')
+        ? route.query.redirect
+        : '/app/usuario'
     await router.replace(redirect)
   } catch {
     localError.value = auth.error || 'No se pudo iniciar sesión'
@@ -65,10 +68,13 @@ async function onSubmit() {
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  background: #f8f8f8;
+  background:
+    radial-gradient(ellipse at top, rgba(244, 146, 0, 0.12), transparent 55%),
+    #f6f7f9;
 }
 .login-card {
   width: min(100%, 420px);
+  border-radius: 1.15rem;
 }
 .brand-section {
   text-align: center;

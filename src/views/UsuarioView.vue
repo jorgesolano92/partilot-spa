@@ -262,7 +262,7 @@ onMounted(() => {
     </form>
 
     <div class="actions-row">
-      <button class="btn-outline" type="button" @click="modal = 'digitalizar'">Digitalizar</button>
+      <RouterLink class="btn-outline" :to="{ name: 'usuario-digitalizar' }">Digitalizar / Escanear</RouterLink>
       <button class="btn-outline" type="button" @click="modal = 'codigo'">Vincular código</button>
       <RouterLink
         v-if="hayCobrables"
@@ -294,9 +294,9 @@ onMounted(() => {
         <div class="empty-state-icon">👛</div>
         <h3>Sin participaciones</h3>
         <p>No tienes participaciones aún. Usa Digitalizar o el panel de Comprobar.</p>
-        <button class="btn-outline" type="button" style="margin-top:12px" @click="modal = 'digitalizar'">
+        <RouterLink class="btn-outline" style="margin-top:12px" :to="{ name: 'usuario-digitalizar' }">
           Digitalizar primera participación
-        </button>
+        </RouterLink>
       </div>
 
       <h3 v-if="cartera.length" class="section-heading">Mi cartera</h3>

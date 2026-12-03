@@ -85,7 +85,9 @@ async function consultar() {
         <input
           v-model="referencia"
           type="text"
-          placeholder="Número de referencia"
+          inputmode="numeric"
+          maxlength="32"
+          placeholder="Número de seguridad (21 dígitos)"
           autocomplete="off"
         />
       </label>

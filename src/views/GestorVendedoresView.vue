@@ -36,7 +36,7 @@ async function load() {
     sellers.value = data.sellers || []
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    error.value = err.response?.data?.message || 'No se pudieron cargar los vendedores.'
+    error.value = err.response?.data?.message || 'No se pudieron cargar los colaboradores.'
     sellers.value = []
   } finally {
     loading.value = false
@@ -101,7 +101,7 @@ async function confirmInvite() {
     await load()
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    error.value = err.response?.data?.message || 'No se pudo invitar al vendedor.'
+    error.value = err.response?.data?.message || 'No se pudo invitar al colaborador.'
   } finally {
     busy.value = false
   }
@@ -121,7 +121,7 @@ onMounted(() => {
     <RouterLink class="page-back" :to="{ name: 'gestor' }">← Volver a gestor</RouterLink>
     <div class="page-toolbar">
       <div class="section-header">
-        <h1 class="section-title">Vendedores</h1>
+        <h1 class="section-title">Colaboradores</h1>
         <p class="section-subtitle">{{ auth.activeEntity?.name || 'Entidad' }}</p>
       </div>
       <button class="btn" type="button" :disabled="!entityId" @click="openInvite">
@@ -130,7 +130,7 @@ onMounted(() => {
     </div>
 
     <p v-if="feedback" class="feedback-ok">{{ feedback }}</p>
-    <p v-if="loading" class="loading-block">Cargando vendedores…</p>
+    <p v-if="loading" class="loading-block">Cargando colaboradores…</p>
     <p v-if="error" class="error">{{ error }}</p>
 
     <article v-for="s in sellers" :key="s.id" class="list-card">
@@ -151,14 +151,14 @@ onMounted(() => {
 
     <div v-if="!loading && !error && !sellers.length" class="empty-state">
       <div class="empty-state-icon">👤</div>
-      <h3>Sin vendedores</h3>
-      <p>No hay vendedores en esta entidad.</p>
+      <h3>Sin colaboradores</h3>
+      <p>No hay colaboradores en esta entidad.</p>
     </div>
   </section>
 
   <div v-if="inviteOpen" class="overlay" @click.self="closeInvite">
     <div class="card sheet stack">
-      <h3>Invitar vendedor</h3>
+      <h3>Invitar colaborador</h3>
       <label class="field">
         <span>Email</span>
         <input v-model="inviteEmail" type="email" />
@@ -171,7 +171,7 @@ onMounted(() => {
       </template>
 
       <template v-else-if="inviteMode === 'existing'">
-        <p class="muted">Ese email ya tiene cuenta. Se enviará la invitación de vendedor.</p>
+        <p class="muted">Ese email ya tiene cuenta. Se enviará la invitación de colaborador.</p>
         <button class="btn" type="button" :disabled="busy" @click="confirmInvite">
           {{ busy ? 'Enviando…' : 'Invitar usuario existente' }}
         </button>

@@ -42,7 +42,7 @@ const kind = computed(() => (route.meta.legal === 'juego' ? 'juego' : 'terminos'
       <ul>
         <li>Establece límites de tiempo y gasto.</li>
         <li>No juegues si eres menor de edad.</li>
-        <li>Recursos de ayuda: <a href="https://www.jugarbien.es" target="_blank" rel="noopener">jugarbien.es</a></li>
+        <li>Recursos de ayuda: <a href="https://www.ordenacionjuego.es/participantes-juego/juego-seguro" target="_blank" rel="noopener">juego seguro</a></li>
       </ul>
       <RouterLink class="btn btn-ghost" :to="{ name: 'terminos' }">Ver términos</RouterLink>
     </article>

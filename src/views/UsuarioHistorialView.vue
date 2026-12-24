@@ -17,7 +17,7 @@ const filters = reactive({
 
 const TIPO_LABEL: Record<string, string> = {
   digitalizacion: 'Digitalización',
-  venta_digital_recibida: 'Venta digital',
+  venta_digital_recibida: 'Entrega digital',
   regalo: 'Regalo',
   cobro: 'Cobro',
   donacion: 'Donación',

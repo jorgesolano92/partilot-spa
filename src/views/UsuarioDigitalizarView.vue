@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '@/api/client'
+import { money } from '@/lib/format'
 
 declare global {
   interface Window {
@@ -12,17 +13,70 @@ declare global {
   }
 }
 
-const mode = ref<'menu' | 'manual' | 'camera' | 'code'>('menu')
+interface CheckParticipation {
+  id?: number
+  entidad?: string
+  sorteo?: string
+  fechaSorteo?: string
+  importeJugado?: number
+  donativo?: number
+  importeTotal?: number
+  numeroParticipacion?: string
+  numeroReferencia?: string
+  numeroReservado?: string
+  draw_status?: string
+  draw_status_label?: string
+  premio?: number
+  has_won?: boolean
+  cobrable?: boolean
+  payment_blocked?: boolean
+  block_reason?: string | null
+  user_message?: string | null
+  presencial_contact?: { formatted?: string | null } | null
+}
+
+interface CheckResponse {
+  success?: boolean
+  status?: string
+  message?: string
+  participation?: CheckParticipation
+  pending?: { id?: number }
+  wallet_options?: {
+    can_digitalize?: boolean
+    can_manage?: boolean
+  }
+}
+
+const mode = ref<'menu' | 'manual' | 'camera' | 'code' | 'result'>('menu')
 const referencia = ref('')
 const codigo = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)
 const success = ref<string | null>(null)
+const result = ref<CheckResponse | null>(null)
 const videoRef = ref<HTMLVideoElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let stream: MediaStream | null = null
 let raf = 0
 let scanning = false
+
+const participation = computed(() => result.value?.participation ?? null)
+const canDigitalize = computed(
+  () => result.value?.status === 'can_link' && !!result.value?.wallet_options?.can_digitalize,
+)
+const prizeAmount = computed(() => Number(participation.value?.premio ?? 0))
+const showPrize = computed(
+  () => participation.value?.draw_status === 'completed' && !!participation.value?.has_won && prizeAmount.value > 0,
+)
+const presencialMessage = computed(() => {
+  const p = participation.value
+  if (!p || !showPrize.value) return ''
+  if (p.block_reason === 'mode_presencial' || p.presencial_contact?.formatted) {
+    return p.presencial_contact?.formatted || p.user_message || ''
+  }
+  return ''
+})
+const showPresencial = computed(() => presencialMessage.value !== '' || participation.value?.block_reason === 'mode_presencial')
 
 async function ensureJsQR() {
   if (window.jsQR) return
@@ -58,27 +112,39 @@ async function claimOrLink(refRaw: string) {
   busy.value = true
   error.value = null
   success.value = null
+  result.value = null
   try {
-    const { data: check } = await api.get<{
-      success?: boolean
-      message?: string
-      participation?: { id?: number }
-      pending?: { id?: number }
-    }>('/wallet/participations/check', { params: { referencia: referenciaValue } })
+    const { data: check } = await api.get<CheckResponse>('/wallet/participations/check', {
+      params: { referencia: referenciaValue },
+    })
 
     if (check.pending?.id) {
       await api.post('/wallet/digital-pending/claim', { pending_id: check.pending.id })
       success.value = 'Participación digital reclamada y añadida a tu cartera.'
-    } else if (check.participation?.id) {
-      await api.post('/wallet/participations/link', {
-        participation_id: check.participation.id,
-        referencia: referenciaValue,
-      })
-      success.value = 'Participación vinculada a tu cartera.'
-    } else {
-      await api.post('/wallet/participations/link', { referencia: referenciaValue })
-      success.value = 'Participación vinculada a tu cartera.'
+      mode.value = 'menu'
+      return
     }
+
+    referencia.value = referenciaValue
+    result.value = check
+    mode.value = 'result'
+  } catch (e: unknown) {
+    const err = e as { response?: { data?: { message?: string } } }
+    error.value = err.response?.data?.message || 'No se pudo comprobar la participación.'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function digitalizar() {
+  const referenciaValue = participation.value?.numeroReferencia || referencia.value
+  if (!referenciaValue || !canDigitalize.value) return
+  busy.value = true
+  error.value = null
+  try {
+    await api.post('/wallet/participations/link', { referencia: referenciaValue })
+    success.value = 'Participación vinculada a tu cartera.'
+    result.value = null
     mode.value = 'menu'
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
@@ -180,6 +246,7 @@ function openManual() {
   stopCamera()
   mode.value = 'manual'
   error.value = null
+  result.value = null
 }
 
 function openCode() {
@@ -192,6 +259,7 @@ function backMenu() {
   stopCamera()
   mode.value = 'menu'
   error.value = null
+  result.value = null
 }
 
 onMounted(() => {
@@ -264,9 +332,47 @@ onBeforeUnmount(() => stopCamera())
           />
         </div>
         <button type="submit" class="pill-btn pill-btn--brand manual-search-btn" :disabled="busy">
-          <span>{{ busy ? 'Procesando…' : 'Buscar y ver datos' }}</span>
+          <span>{{ busy ? 'Buscando…' : 'Buscar y ver datos' }}</span>
         </button>
       </form>
+    </div>
+
+    <div v-else-if="mode === 'result' && participation" class="digitalizar-result">
+      <button type="button" class="digitalizar-back-link" @click="backMenu">‹ Volver a opciones</button>
+      <div class="digitalizar-subcard">
+        <h3>{{ participation.entidad || 'Participación' }}</h3>
+        <p class="digitalizar-result-number">{{ participation.numeroReservado || '—' }}</p>
+        <p v-if="participation.draw_status_label" class="digitalizar-result-status">
+          {{ participation.draw_status_label }}
+          <template v-if="showPrize"> · Premio {{ money(prizeAmount) }}</template>
+          <template v-else-if="participation.draw_status === 'completed'"> · Sin premio</template>
+        </p>
+        <p><span>Sorteo</span> {{ participation.sorteo || '—' }}</p>
+        <p><span>Fecha</span> {{ participation.fechaSorteo || '—' }}</p>
+        <p><span>Importe jugado</span> {{ money(participation.importeJugado) }}</p>
+        <p><span>Donativo</span> {{ money(participation.donativo) }}</p>
+        <p><span>Total</span> {{ money(participation.importeTotal) }}</p>
+        <p><span>Nº</span> {{ participation.numeroParticipacion || '—' }}</p>
+        <p><span>Referencia</span> {{ participation.numeroReferencia || referencia }}</p>
+        <p v-if="result?.status === 'already_mine'">Ya la tienes en tu cartera.</p>
+        <p v-else-if="result?.message && result.status !== 'can_link'">{{ result.message }}</p>
+      </div>
+
+      <div v-if="showPresencial" class="digitalizar-presencial">
+        <strong>Cobro presencial</strong>
+        <p>Esta participación se cobra en la entidad. Presenta el papel. No se puede cobrar online.</p>
+        <p class="digitalizar-presencial-data">{{ presencialMessage }}</p>
+      </div>
+
+      <button
+        v-if="canDigitalize"
+        type="button"
+        class="pill-btn pill-btn--brand manual-search-btn"
+        :disabled="busy"
+        @click="digitalizar"
+      >
+        {{ busy ? 'Digitalizando…' : 'Digitalizar' }}
+      </button>
     </div>
 
     <div v-else-if="mode === 'code'">
@@ -305,3 +411,50 @@ onBeforeUnmount(() => stopCamera())
     </div>
   </div>
 </template>
+
+<style scoped>
+.digitalizar-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-bottom: 8rem;
+}
+.digitalizar-result .digitalizar-subcard p {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+.digitalizar-result .digitalizar-subcard p span {
+  color: #6c757d;
+}
+.digitalizar-result-number {
+  justify-content: center !important;
+  font-size: 1.6rem !important;
+  font-weight: 800;
+}
+.digitalizar-result-status {
+  justify-content: center !important;
+  font-weight: 700;
+  color: #0a7a3e;
+}
+.digitalizar-presencial {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 16px;
+  padding: 0.95rem 1rem;
+}
+.digitalizar-presencial strong {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+.digitalizar-presencial p {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+.digitalizar-presencial-data {
+  white-space: pre-line;
+  font-weight: 600;
+}
+</style>

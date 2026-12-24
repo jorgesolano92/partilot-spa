@@ -9,8 +9,8 @@ const auth = useAuthStore()
 <template>
   <section class="page stack">
     <div class="section-header">
-      <h1 class="section-title">Modo vendedor</h1>
-      <p class="section-subtitle">Consulta lo asignado, vende y revisa tus ventas.</p>
+      <h1 class="section-title">Modo colaborador</h1>
+      <p class="section-subtitle">Consulta lo asignado, entrega y revisa tus entregas.</p>
     </div>
 
     <div v-if="auth.seller?.entities?.length" class="entity-banner">
@@ -29,7 +29,7 @@ const auth = useAuthStore()
         </div>
       </RouterLink>
       <RouterLink class="accion-card escaner-card" :to="{ name: 'vendedor-venta' }">
-        <h3 class="card-title">Vender</h3>
+        <h3 class="card-title">Entregar</h3>
         <p class="card-description">Referencia, rango manual o digitales.</p>
         <div class="card-illustration">
           <img class="card-image" :src="asset('assets/images/escaner.png')" alt="" />
@@ -37,8 +37,8 @@ const auth = useAuthStore()
       </RouterLink>
       <RouterLink class="accion-card venta-card wide" :to="{ name: 'vendedor-ventas' }">
         <div>
-          <h3 class="card-title">Mis ventas</h3>
-          <p class="card-description">Historial de participaciones vendidas.</p>
+          <h3 class="card-title">Mis entregas</h3>
+          <p class="card-description">Historial de participaciones entregadas.</p>
         </div>
         <div class="card-illustration">
           <img class="card-image" :src="asset('assets/images/venta.png')" alt="" />

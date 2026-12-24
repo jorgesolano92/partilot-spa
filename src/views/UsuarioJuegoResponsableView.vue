@@ -45,8 +45,8 @@
 
       <section class="jr-card">
         <h2>Más información</h2>
-        <a href="https://jugarbien.es/" target="_blank" rel="noopener noreferrer" class="jr-link-btn">
-          Visitar jugarbien.es
+        <a href="https://www.ordenacionjuego.es/participantes-juego/juego-seguro" target="_blank" rel="noopener noreferrer" class="jr-link-btn">
+          Visitar juego seguro
         </a>
         <a href="https://fejar.org/" target="_blank" rel="noopener noreferrer" class="jr-link-btn outline">
           Visitar fejar.org

@@ -70,7 +70,7 @@ onMounted(() => {
         </div>
         <div class="summary-metric">
           <strong>{{ summary.sales_registered }}</strong>
-          <span>Vendidas</span>
+          <span>Entregadas</span>
         </div>
         <div class="summary-metric">
           <strong>{{ summary.returned_participations }}</strong>
@@ -101,7 +101,7 @@ onMounted(() => {
         </div>
         <div class="taco-stats">
           <span class="taco-stat"><strong>{{ t.available_participations }}</strong> disponibles</span>
-          <span class="taco-stat"><strong>{{ t.sales_registered }}</strong> vendidas</span>
+          <span class="taco-stat"><strong>{{ t.sales_registered }}</strong> entregadas</span>
         </div>
       </article>
     </div>

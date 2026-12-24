@@ -425,7 +425,7 @@ onMounted(() => {
 
       <template v-else-if="modal === 'codigo'">
         <h3>Vincular con código</h3>
-        <p class="muted">Código que te dio el vendedor al comprar participaciones digitales.</p>
+        <p class="muted">Código que te dio el colaborador al comprar participaciones digitales.</p>
         <label class="field">
           <span>Código</span>
           <input v-model="codigo" type="text" @keyup.enter="vincularCodigo" />

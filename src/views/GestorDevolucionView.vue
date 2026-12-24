@@ -69,7 +69,7 @@ const pagos = reactive({ efectivo: 0, bizum: 0, transferencia: 0 })
 
 const sellerName = computed(() => {
   const s = sellers.value.find((x) => x.id === sellerId.value)
-  return s?.name || s?.user?.name || s?.user?.email || 'Vendedor'
+  return s?.name || s?.user?.name || s?.user?.email || 'Colaborador'
 })
 
 async function loadSellers() {
@@ -84,7 +84,7 @@ async function loadSellers() {
     sellers.value = data.sellers || []
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    error.value = err.response?.data?.message || 'No se pudieron cargar vendedores.'
+    error.value = err.response?.data?.message || 'No se pudieron cargar colaboradores.'
     sellers.value = []
   } finally {
     loading.value = false
@@ -261,7 +261,7 @@ async function submit() {
         seller_id: sellerId.value,
         reserve_id: reserveId.value,
         tipo_devolucion: 'vendedor',
-        return_reason: 'Devolución de vendedor a entidad',
+        return_reason: 'Devolución de colaborador a entidad',
         solo_devolucion: soloDevolucion.value,
         force_sync: true,
         liquidacion: {
@@ -310,9 +310,9 @@ onMounted(() => {
   <section class="page stack">
     <RouterLink class="page-back" :to="{ name: 'gestor' }">← Volver a gestor</RouterLink>
     <div class="section-header">
-      <h1 class="section-title">Devolución de vendedor</h1>
+      <h1 class="section-title">Devolución de colaborador</h1>
       <p class="section-subtitle">
-        {{ auth.activeEntity?.name || 'Entidad' }} · devolver participaciones asignadas al vendedor.
+        {{ auth.activeEntity?.name || 'Entidad' }} · devolver participaciones asignadas al colaborador.
       </p>
     </div>
 
@@ -320,8 +320,8 @@ onMounted(() => {
     <p v-if="loading" class="muted">Cargando…</p>
 
     <template v-if="step === 'vendedor' && !loading">
-      <h3>1. Vendedor</h3>
-      <p v-if="!sellers.length" class="muted">No hay vendedores activos en esta entidad.</p>
+      <h3>1. Colaborador</h3>
+      <p v-if="!sellers.length" class="muted">No hay colaboradores activos en esta entidad.</p>
       <button
         v-for="s in sellers"
         :key="s.id"
@@ -329,13 +329,13 @@ onMounted(() => {
         type="button"
         @click="pickSeller(s.id)"
       >
-        {{ s.name || s.user?.name || s.user?.email || `Vendedor #${s.id}` }}
+        {{ s.name || s.user?.name || s.user?.email || `Colaborador #${s.id}` }}
       </button>
     </template>
 
     <template v-else-if="step === 'sorteo'">
       <h3>2. Sorteo · {{ sellerName }}</h3>
-      <button class="btn btn-ghost" type="button" @click="step = 'vendedor'">← Cambiar vendedor</button>
+      <button class="btn btn-ghost" type="button" @click="step = 'vendedor'">← Cambiar colaborador</button>
       <p v-if="!lotteries.length && !loading" class="muted">No hay sorteos disponibles.</p>
       <button
         v-for="l in lotteries"

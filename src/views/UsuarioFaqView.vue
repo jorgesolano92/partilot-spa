@@ -5,7 +5,7 @@ const FAQ_ITEMS = [
   {
     pregunta: '¿Cómo puedo participar en los sorteos?',
     respuesta:
-      'Puedes adquirir participaciones a través de un vendedor autorizado (entrega presencial) o desde la web de Lotería Social («Juega aquí»). En la app del usuario no se procesan pagos.',
+      'Puedes adquirir participaciones a través de un colaborador autorizado (entrega presencial) o desde la web de Lotería Social («Juega aquí»). En la app del usuario no se procesan pagos.',
   },
   {
     pregunta: '¿Cómo sé si he ganado?',
@@ -35,7 +35,7 @@ const FAQ_ITEMS = [
   {
     pregunta: '¿Qué pasa si pierdo mi boleto físico?',
     respuesta:
-      'Si has digitalizado tu participación en la aplicación, no hay problema. Todas tus participaciones digitalizadas quedan guardadas en tu cartera y puedes verificar tus números en cualquier momento. Si solo tenías el boleto físico y no lo digitalizaste, contacta con el vendedor o soporte.',
+      'Si has digitalizado tu participación en la aplicación, no hay problema. Todas tus participaciones digitalizadas quedan guardadas en tu cartera y puedes verificar tus números en cualquier momento. Si solo tenías el boleto físico y no lo digitalizaste, contacta con el colaborador o soporte.',
   },
   {
     pregunta: '¿Cómo cambio mi método de pago?',

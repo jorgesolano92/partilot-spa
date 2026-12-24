@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import type { AppNotification, NotificationsListResponse } from '@/types'
+import { toVisibleCopy } from '@/lib/visibleCopy'
 
 interface RoleInvitationDetail {
   key: string
@@ -126,9 +127,9 @@ onUnmounted(() => {
       <div class="invite-text">
         <strong>
           {{ detail?.context?.entity_name || pending.entidadNombre || pending.titulo }}
-          te ha invitado como vendedor
+          te ha invitado como colaborador
         </strong>
-        <p v-if="detail?.intro_sentence" class="muted small">{{ detail.intro_sentence }}</p>
+        <p v-if="detail?.intro_sentence" class="muted small">{{ toVisibleCopy(detail.intro_sentence) }}</p>
         <button
           v-if="detail?.summary_bullets?.length"
           class="link-btn small"
@@ -138,13 +139,13 @@ onUnmounted(() => {
           {{ showTerms ? 'Ocultar responsabilidades del rol' : 'Ver responsabilidades del rol' }}
         </button>
         <ul v-if="showTerms && detail?.summary_bullets?.length" class="bullets small">
-          <li v-for="(b, i) in detail.summary_bullets" :key="i">{{ b }}</li>
+          <li v-for="(b, i) in detail.summary_bullets" :key="i">{{ toVisibleCopy(b) }}</li>
         </ul>
         <p v-if="error" class="error small">{{ error }}</p>
       </div>
       <div class="invite-actions">
         <button class="btn" type="button" :disabled="busy || !detail" @click="respond('accept')">
-          {{ detail?.accept_label || 'Aceptar' }}
+          {{ toVisibleCopy(detail?.accept_label) || 'Aceptar' }}
         </button>
         <button class="btn btn-ghost" type="button" :disabled="busy || !detail" @click="respond('reject')">
           {{ detail?.reject_label || 'Rechazar' }}

@@ -242,10 +242,10 @@ async function confirmarVentaQr() {
       payment_method: paymentMethod.value,
     })
     sold.value = true
-    message.value = data.message || 'Participación marcada como vendida.'
+    message.value = data.message || 'Participación marcada como entregada.'
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    error.value = err.response?.data?.message || 'No se pudo completar la venta.'
+    error.value = err.response?.data?.message || 'No se pudo completar la entrega.'
   } finally {
     busy.value = false
   }
@@ -268,10 +268,10 @@ async function venderManual() {
         payment_method: paymentMethod.value,
       },
     )
-    message.value = data.message || `Vendidas ${data.count ?? 0} participación(es).`
+    message.value = data.message || `Entregadas ${data.count ?? 0} participación(es).`
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    error.value = err.response?.data?.message || 'No se pudo vender el rango.'
+    error.value = err.response?.data?.message || 'No se pudo entregar el rango.'
   } finally {
     busy.value = false
   }
@@ -301,7 +301,7 @@ async function venderDigital() {
           payment_method: paymentMethod.value,
         },
       )
-      message.value = data.message || 'Venta digital registrada en la cartera del comprador.'
+      message.value = data.message || 'Entrega digital registrada en la cartera del comprador.'
     } else {
       const { data } = await api.post<{
         success: boolean
@@ -317,11 +317,11 @@ async function venderDigital() {
       })
       message.value =
         data.message ||
-        'Venta pendiente creada. El comprador recibirá invitación para registrarse y reclamar.'
+        'Entrega pendiente creada. El comprador recibirá invitación para registrarse y reclamar.'
     }
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    error.value = err.response?.data?.message || 'No se pudo completar la venta digital.'
+    error.value = err.response?.data?.message || 'No se pudo completar la entrega digital.'
   } finally {
     busy.value = false
   }
@@ -340,15 +340,15 @@ onMounted(async () => {
 
 <template>
   <section class="page stack">
-    <RouterLink class="page-back" :to="{ name: 'vendedor' }">← Volver a vendedor</RouterLink>
+    <RouterLink class="page-back" :to="{ name: 'vendedor' }">← Volver a colaborador</RouterLink>
     <div class="section-header">
-      <h1 class="section-title">Vender</h1>
-      <p class="section-subtitle">Referencia QR, venta manual por rango o participaciones digitales.</p>
+      <h1 class="section-title">Entregar</h1>
+      <p class="section-subtitle">Referencia QR, entrega manual por rango o participaciones digitales.</p>
     </div>
 
     <template v-if="pickingEntity || needsEntityPick">
       <div class="pick stack">
-        <h3>¿De qué entidad vas a vender?</h3>
+        <h3>¿De qué entidad vas a entregar?</h3>
         <button
           v-for="e in entities"
           :key="e.id"
@@ -363,7 +363,7 @@ onMounted(async () => {
 
     <template v-else>
       <div v-if="selectedEntity" class="entity-bar">
-        <span class="muted">Vendiendo como</span>
+        <span class="muted">Entregando como</span>
         <strong>{{ selectedEntity.name }}</strong>
         <button
           v-if="entities.length > 1"
@@ -439,7 +439,7 @@ onMounted(async () => {
           <p class="muted">{{ ticket.lottery?.name }} · {{ money(ticket.lottery?.ticket_price) }}</p>
           <div v-if="!sold" class="row">
             <button class="btn" type="button" :disabled="busy" @click="confirmarVentaQr">
-              Confirmar venta
+              Confirmar entrega
             </button>
           </div>
         </div>
@@ -472,7 +472,7 @@ onMounted(async () => {
           </label>
         </div>
         <button class="btn" type="button" :disabled="busy" @click="venderManual">
-          {{ busy ? 'Vendiendo…' : 'Vender rango' }}
+          {{ busy ? 'Entregando…' : 'Entregar rango' }}
         </button>
       </template>
 
@@ -497,7 +497,7 @@ onMounted(async () => {
           <input v-model="buyerEmail" type="email" />
         </label>
         <button class="btn" type="button" :disabled="busy" @click="venderDigital">
-          {{ busy ? 'Vendiendo…' : 'Vender digital' }}
+          {{ busy ? 'Entregando…' : 'Entregar digital' }}
         </button>
       </template>
     </template>

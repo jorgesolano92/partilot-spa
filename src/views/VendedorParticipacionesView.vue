@@ -58,7 +58,7 @@ onMounted(async () => {
 
 <template>
   <section class="page stack">
-    <RouterLink class="page-back" :to="{ name: 'vendedor' }">← Volver a vendedor</RouterLink>
+    <RouterLink class="page-back" :to="{ name: 'vendedor' }">← Volver a colaborador</RouterLink>
 
     <div class="section-header">
       <h1 class="section-title">Mis participaciones</h1>
@@ -96,7 +96,7 @@ onMounted(async () => {
         </div>
         <div class="summary-metric">
           <strong>{{ summary.sales_registered }}</strong>
-          <span>Vendidas</span>
+          <span>Entregadas</span>
         </div>
         <div class="summary-metric">
           <strong>{{ money(summary.available_amount) }}</strong>
@@ -122,7 +122,7 @@ onMounted(async () => {
         </div>
         <div class="taco-stats">
           <span class="taco-stat"><strong>{{ t.available_participations }}</strong> disponibles</span>
-          <span class="taco-stat"><strong>{{ t.sales_registered }}</strong> vendidas</span>
+          <span class="taco-stat"><strong>{{ t.sales_registered }}</strong> entregadas</span>
         </div>
       </article>
     </div>

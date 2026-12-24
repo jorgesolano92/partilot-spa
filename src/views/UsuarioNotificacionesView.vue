@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/client'
 import { formatDateTime, mediaUrl } from '@/lib/format'
 import { notificationKindLabel } from '@/lib/notificationLabels'
+import { toVisibleCopy } from '@/lib/visibleCopy'
 import { useAuthStore } from '@/stores/auth'
 import type { AppNotification, NotificationsListResponse } from '@/types'
 
@@ -158,7 +159,7 @@ async function respondAssignment(action: 'accept' | 'reject') {
       await auth.refresh()
     }
     if (!auth.seller) {
-      error.value = 'Necesitas perfil de vendedor para aceptar o rechazar esta asignación.'
+      error.value = 'Necesitas perfil de colaborador para aceptar o rechazar esta asignación.'
       return
     }
 
@@ -187,7 +188,7 @@ async function respondAssignment(action: 'accept' | 'reject') {
     if (err.response?.status === 403) {
       error.value =
         err.response?.data?.message ||
-        'No tienes permisos de vendedor. Cambia a modo Vendedor o acepta la invitación primero.'
+        'No tienes permisos de colaborador. Cambia a modo Colaborador o acepta la invitación primero.'
     } else {
       error.value = err.response?.data?.message || 'No se pudo procesar la asignación.'
     }
@@ -297,8 +298,8 @@ onMounted(async () => {
           />
           <div v-else class="thumb ph">●</div>
           <div class="info">
-            <strong>{{ n.titulo || notificationKindLabel(n.tipo) }}</strong>
-            <span class="muted clamp">{{ n.mensaje }}</span>
+            <strong>{{ toVisibleCopy(n.titulo || notificationKindLabel(n.tipo)) }}</strong>
+            <span class="muted clamp">{{ toVisibleCopy(n.mensaje) }}</span>
             <span v-if="n.entidadNombre" class="muted">{{ n.entidadNombre }}</span>
             <span v-if="isActionableInvite(n) || isPendingAssignment(n)" class="tag-pending">Acción pendiente</span>
           </div>
@@ -314,12 +315,12 @@ onMounted(async () => {
   <div v-if="selected" class="overlay" @click.self="closeDetail">
     <div class="card sheet stack">
       <span class="pill">{{ notificationKindLabel(selected.tipo) }}</span>
-      <h3>{{ invitation?.screen_title || selected.titulo }}</h3>
+      <h3>{{ toVisibleCopy(invitation?.screen_title || selected.titulo) }}</h3>
       <p class="muted">{{ formatDateTime(selected.fecha) }}</p>
-      <p v-if="selected.mensaje">{{ selected.mensaje }}</p>
-      <p v-if="invitation?.intro_sentence" class="muted">{{ invitation.intro_sentence }}</p>
+      <p v-if="selected.mensaje">{{ toVisibleCopy(selected.mensaje) }}</p>
+      <p v-if="invitation?.intro_sentence" class="muted">{{ toVisibleCopy(invitation.intro_sentence) }}</p>
       <ul v-if="invitation?.summary_bullets?.length" class="bullets">
-        <li v-for="(b, i) in invitation.summary_bullets" :key="i">{{ b }}</li>
+        <li v-for="(b, i) in invitation.summary_bullets" :key="i">{{ toVisibleCopy(b) }}</li>
       </ul>
       <p v-if="selected.detalle">{{ selected.detalle }}</p>
       <p v-if="selected.entidadNombre || invitation?.context?.entity_name" class="muted">
@@ -332,7 +333,7 @@ onMounted(async () => {
       <template v-if="isActionableInvite(selected) && invitation">
         <div class="row-actions">
           <button class="btn" type="button" :disabled="busy" @click="respondInvitation('accept')">
-            {{ invitation.accept_label || 'Aceptar' }}
+            {{ toVisibleCopy(invitation.accept_label) || 'Aceptar' }}
           </button>
           <button
             class="btn btn-ghost"
@@ -340,7 +341,7 @@ onMounted(async () => {
             :disabled="busy"
             @click="respondInvitation('reject')"
           >
-            {{ invitation.reject_label || 'Rechazar' }}
+            {{ toVisibleCopy(invitation.reject_label) || 'Rechazar' }}
           </button>
         </div>
       </template>

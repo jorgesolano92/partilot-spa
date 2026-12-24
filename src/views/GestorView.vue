@@ -44,7 +44,7 @@ function changeEntity() {
         </div>
       </RouterLink>
       <RouterLink class="accion-card vendedores-card" :to="{ name: 'gestor-vendedores' }">
-        <h3 class="card-title">Vendedores</h3>
+        <h3 class="card-title">Colaboradores</h3>
         <p class="card-description">Lista y liquidaciones pendientes.</p>
         <div class="card-illustration">
           <img class="card-image" :src="asset('assets/images/vendedores.png')" alt="" />
@@ -52,7 +52,7 @@ function changeEntity() {
       </RouterLink>
       <RouterLink class="accion-card devolucion-card" :to="{ name: 'gestor-devolucion' }">
         <h3 class="card-title">Devolución</h3>
-        <p class="card-description">Devolver participaciones de vendedores a la entidad.</p>
+        <p class="card-description">Devolver participaciones de colaboradores a la entidad.</p>
         <div class="card-illustration">
           <img class="card-image" :src="asset('assets/images/devolucion.png')" alt="" />
         </div>

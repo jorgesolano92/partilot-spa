@@ -19,7 +19,7 @@ async function load() {
     items.value = data.historial || data.sales || []
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
-    error.value = err.response?.data?.message || 'No se pudo cargar el historial de ventas.'
+    error.value = err.response?.data?.message || 'No se pudo cargar el historial de entregas.'
     items.value = []
   } finally {
     loading.value = false
@@ -33,25 +33,25 @@ onMounted(() => {
 
 <template>
   <section class="page stack">
-    <RouterLink class="page-back" :to="{ name: 'vendedor' }">← Volver a vendedor</RouterLink>
+    <RouterLink class="page-back" :to="{ name: 'vendedor' }">← Volver a colaborador</RouterLink>
     <div class="section-header">
-      <h1 class="section-title">Mis ventas</h1>
-      <p class="section-subtitle">Participaciones marcadas como vendidas.</p>
+      <h1 class="section-title">Mis entregas</h1>
+      <p class="section-subtitle">Participaciones marcadas como entregadas.</p>
     </div>
 
-    <p v-if="loading" class="loading-block">Cargando ventas…</p>
+    <p v-if="loading" class="loading-block">Cargando entregas…</p>
     <p v-if="error" class="error">{{ error }}</p>
 
     <article v-for="item in items" :key="item.id" class="list-card">
       <div>
-        <h3 class="list-card-title">{{ item.participacion?.entidad || item.descripcion || 'Venta' }}</h3>
+        <h3 class="list-card-title">{{ item.participacion?.entidad || item.descripcion || 'Entrega' }}</h3>
         <p class="list-card-sub">{{ item.sorteo || item.participacion?.sorteo }}</p>
         <p class="list-card-sub">
           {{ item.participacion?.numeroParticipacion || item.participacion?.numeroReferencia }}
         </p>
       </div>
       <div class="list-card-meta">
-        <span>Vendida {{ formatDateTime(item.fecha) }}</span>
+        <span>Entregada {{ formatDateTime(item.fecha) }}</span>
         <span v-if="item.fechaSorteo || item.participacion?.fechaSorteo" class="muted">
           Sorteo {{ item.fechaSorteo || item.participacion?.fechaSorteo }}
         </span>
@@ -64,8 +64,8 @@ onMounted(() => {
 
     <div v-if="!loading && !error && !items.length" class="empty-state">
       <div class="empty-state-icon">🧾</div>
-      <h3>Sin ventas</h3>
-      <p>Aún no hay ventas registradas.</p>
+      <h3>Sin entregas</h3>
+      <p>Aún no hay entregas registradas.</p>
     </div>
   </section>
 </template>

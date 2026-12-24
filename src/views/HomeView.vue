@@ -29,7 +29,7 @@ function open(mode: 'usuario' | 'vendedor' | 'gestor') {
     <div class="tutorial-card">
       <img :src="asset('assets/images/play.png')" alt="" />
       <h4>¿Primera vez aquí?</h4>
-      <p>Usa los modos de abajo o el selector superior para cambiar entre usuario, vendedor y gestor.</p>
+      <p>Usa los modos de abajo o el selector superior para cambiar entre usuario, colaborador y gestor.</p>
     </div>
 
     <div class="acciones-principales">
@@ -46,8 +46,8 @@ function open(mode: 'usuario' | 'vendedor' | 'gestor') {
         type="button"
         @click="open('vendedor')"
       >
-        <h3 class="card-title">Vendedor</h3>
-        <p class="card-description">Participaciones, venta y mis ventas.</p>
+        <h3 class="card-title">Colaborador</h3>
+        <p class="card-description">Participaciones, entrega y mis entregas.</p>
         <div class="card-illustration">
           <img class="card-image" :src="asset('assets/images/escaner.png')" alt="" />
         </div>
@@ -60,7 +60,7 @@ function open(mode: 'usuario' | 'vendedor' | 'gestor') {
       >
         <div>
           <h3 class="card-title">Gestor</h3>
-          <p class="card-description">Participaciones, vendedores, devolución y pago.</p>
+          <p class="card-description">Participaciones, colaboradores, devolución y pago.</p>
         </div>
         <div class="card-illustration">
           <img class="card-image" :src="asset('assets/images/participaciones.png')" alt="" />

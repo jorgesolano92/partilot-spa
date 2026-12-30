@@ -64,6 +64,12 @@ function numerosDe(p: WalletParticipation): string[] {
     .filter((n) => /^\d{1,6}$/.test(n))
 }
 
+function muestraCobroPresencial(p: WalletParticipation) {
+  if (!p.presencial_contact?.formatted || !((p.premio ?? 0) > 0)) return false
+  if (p.prize_payment_mode === 'online' && p.block_reason !== 'high_decimo_prize') return false
+  return true
+}
+
 function puedeRegalar(p: WalletParticipation) {
   if (p.is_storage) return false
   if (p.can_gift === false) return false
@@ -338,8 +344,8 @@ onMounted(() => {
           <p><span>Total</span> {{ money(p.importeTotal) }}</p>
           <p v-if="(p.premio ?? 0) > 0"><span>Premio</span> {{ money(p.premio) }}</p>
           <p v-if="p.user_message"><span>Cobro</span> {{ p.user_message }}</p>
-          <p v-if="p.presencial_contact?.formatted">
-            <span>Cobro presencial</span> {{ p.presencial_contact.formatted }}
+          <p v-if="muestraCobroPresencial(p)">
+            <span>Cobro presencial</span> {{ p.presencial_contact?.formatted }}
           </p>
           <p><span>Nº</span> {{ p.numeroParticipacion || '—' }}</p>
           <p><span>Referencia</span> {{ p.numeroReferencia || '—' }}</p>
@@ -381,8 +387,8 @@ onMounted(() => {
           <div v-if="expandedId === p.id" class="participacion-detalle">
             <p v-if="p.storage_message">{{ p.storage_message }}</p>
             <p v-if="(p.premio ?? 0) > 0"><span>Premio orientativo</span> {{ money(p.premio) }}</p>
-            <p v-if="p.presencial_contact?.formatted">
-              <span>Cobro presencial</span> {{ p.presencial_contact.formatted }}
+            <p v-if="muestraCobroPresencial(p)">
+              <span>Cobro presencial</span> {{ p.presencial_contact?.formatted }}
             </p>
           </div>
         </article>

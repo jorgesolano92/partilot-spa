@@ -42,6 +42,7 @@ const selected = ref<Set<number>>(new Set())
 const datos = reactive({ nombre: '', apellidos: '', nif: '' })
 const ibanDigits = ref('')
 const confirmPaso = ref(0)
+const passwordCobro = ref('')
 const certificadoFiscal = ref(false)
 
 const importeDonacion = ref(0)
@@ -302,12 +303,18 @@ function irAConfirmCobro() {
   }
   error.value = null
   confirmPaso.value = 0
+  passwordCobro.value = ''
   step.value = 'confirm-cobro'
 }
 
 async function confirmarCobro() {
   if (confirmPaso.value === 0) {
     confirmPaso.value = 1
+    return
+  }
+  const password = passwordCobro.value.trim()
+  if (!password) {
+    error.value = 'Introduce tu contraseña para confirmar el cobro.'
     return
   }
   busy.value = true
@@ -321,18 +328,21 @@ async function confirmarCobro() {
       iban: normalizeIbanEs(ibanDigits.value),
       importe_total: Math.round(importeTotal.value * 100) / 100,
       confirmacion_cobro_irreversible: true,
+      verification_method: 'password',
+      password,
     }
     await api.post('/wallet/cobro', body)
     successKind.value = 'cobro'
     pendingCodigoAfterDonacion.value = false
     codigoRecarga.value = ''
+    passwordCobro.value = ''
     resetSeleccion()
     step.value = 'exito'
     await load()
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
     error.value = err.response?.data?.message || 'No se pudo registrar el cobro.'
-    step.value = 'iban'
+    passwordCobro.value = ''
   } finally {
     busy.value = false
   }
@@ -484,7 +494,7 @@ onMounted(() => {
             <div class="info">
               <strong>{{ p.entidad || 'Entidad' }}</strong>
               <span class="muted">{{ p.user_message || 'Cobro pendiente de activación' }}</span>
-              <span v-if="p.presencial_contact?.formatted" class="muted">
+              <span v-if="p.prize_payment_mode !== 'online' && p.presencial_contact?.formatted" class="muted">
                 {{ p.presencial_contact.formatted }}
               </span>
             </div>
@@ -585,6 +595,15 @@ onMounted(() => {
         Se transferirán {{ money(importeTotal) }} a la cuenta {{ ibanResumen }}.
       </p>
       <p class="muted">{{ legalCobro.double_confirm_message || 'Pulsa dos veces para confirmar.' }}</p>
+      <label class="field">
+        <span>Contraseña</span>
+        <input
+          v-model="passwordCobro"
+          type="password"
+          autocomplete="current-password"
+          placeholder="Confirma el cobro con tu contraseña"
+        />
+      </label>
       <div class="row">
         <button class="btn" type="button" :disabled="busy" @click="confirmarCobro">
           {{

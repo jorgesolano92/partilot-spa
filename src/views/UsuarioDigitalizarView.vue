@@ -32,6 +32,7 @@ interface CheckParticipation {
   payment_blocked?: boolean
   block_reason?: string | null
   user_message?: string | null
+  prize_payment_mode?: string | null
   presencial_contact?: { formatted?: string | null } | null
 }
 
@@ -71,7 +72,10 @@ const showPrize = computed(
 const presencialMessage = computed(() => {
   const p = participation.value
   if (!p || !showPrize.value) return ''
-  if (p.block_reason === 'mode_presencial' || p.presencial_contact?.formatted) {
+  if (p.prize_payment_mode === 'online' && p.block_reason !== 'high_decimo_prize') {
+    return ''
+  }
+  if (p.block_reason === 'mode_presencial' || p.block_reason === 'high_decimo_prize' || p.prize_payment_mode === 'presencial' || p.presencial_contact?.formatted) {
     return p.presencial_contact?.formatted || p.user_message || ''
   }
   return ''

@@ -136,6 +136,8 @@ export interface WalletParticipation {
   can_gift?: boolean
   can_issue_donation_certificate?: boolean
   user_message?: string
+  block_reason?: string | null
+  prize_payment_mode?: string | null
   storage_message?: string | null
   presencial_contact?: { formatted?: string }
   gift_id?: number
@@ -161,6 +163,9 @@ export interface CobroRequest {
   iban: string
   importe_total: number
   confirmacion_cobro_irreversible: true
+  verification_method: 'password' | 'biometric'
+  password?: string
+  biometric_confirmed?: boolean
 }
 
 export interface DonacionRequest {

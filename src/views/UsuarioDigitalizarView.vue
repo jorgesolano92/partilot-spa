@@ -563,7 +563,7 @@ onBeforeUnmount(() => {
 .digitalizar-result {
   display: flex;
   flex-direction: column;
-  padding-bottom: 2.25rem;
+  padding-bottom: 7.5rem;
 }
 .comprobacion-header-row {
   display: flex;

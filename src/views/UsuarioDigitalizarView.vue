@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
-import { money } from '@/lib/format'
+import { mediaUrl, money } from '@/lib/format'
 
 declare global {
   interface Window {
@@ -34,6 +35,9 @@ interface CheckParticipation {
   user_message?: string | null
   prize_payment_mode?: string | null
   presencial_contact?: { formatted?: string | null } | null
+  preview_image_url?: string | null
+  image?: string | null
+  snapshot_path?: string | null
 }
 
 interface CheckResponse {
@@ -48,7 +52,10 @@ interface CheckResponse {
   }
 }
 
+const router = useRouter()
+const hidePhoneHeader = inject<Ref<boolean> | null>('partilotHidePhoneHeader', null)
 const mode = ref<'menu' | 'manual' | 'camera' | 'code' | 'result'>('menu')
+const confirmManage = ref(false)
 const referencia = ref('')
 const codigo = ref('')
 const busy = ref(false)
@@ -81,6 +88,41 @@ const presencialMessage = computed(() => {
   return ''
 })
 const showPresencial = computed(() => presencialMessage.value !== '' || participation.value?.block_reason === 'mode_presencial')
+const canManage = computed(() => {
+  if (showPresencial.value) return false
+  const hasPrize = prizeAmount.value > 0 || !!participation.value?.has_won
+  const status = result.value?.status
+  return !!result.value?.wallet_options?.can_manage && hasPrize && (status === 'can_link' || status === 'already_mine')
+})
+const drawCompleted = computed(() => participation.value?.draw_status === 'completed')
+const resultTitle = computed(() => {
+  if (drawCompleted.value) return 'Comprobación'
+  return canDigitalize.value ? 'Digitalizar Participación' : 'Comprobación'
+})
+const resultSubtitle = computed(() =>
+  drawCompleted.value ? 'Comprueba tus participaciones y tus décimos' : 'Gestiona tus participaciones',
+)
+const showStatusBadge = computed(() => {
+  const p = participation.value
+  return !!p?.draw_status_label && !(p.draw_status === 'completed' && p.has_won)
+})
+const ticketImageFailed = ref(false)
+const ticketImage = computed(() => {
+  if (ticketImageFailed.value) return ''
+  return mediaUrl(participation.value?.preview_image_url || participation.value?.image || participation.value?.snapshot_path)
+})
+
+function formatEuro(value: number | string | null | undefined): string {
+  return money(value).replace(' €', '€')
+}
+
+watch(
+  () => mode.value === 'result',
+  (hide) => {
+    if (hidePhoneHeader) hidePhoneHeader.value = hide
+  },
+  { immediate: true },
+)
 
 async function ensureJsQR() {
   if (window.jsQR) return
@@ -130,6 +172,7 @@ async function claimOrLink(refRaw: string) {
     }
 
     referencia.value = referenciaValue
+    ticketImageFailed.value = false
     result.value = check
     mode.value = 'result'
   } catch (e: unknown) {
@@ -153,6 +196,32 @@ async function digitalizar() {
   } catch (e: unknown) {
     const err = e as { response?: { data?: { message?: string } } }
     error.value = err.response?.data?.message || 'No se pudo vincular la participación.'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function gestionarPremio() {
+  if (!canManage.value) return
+  if (result.value?.status === 'already_mine') {
+    await router.push({ name: 'usuario-cobrar' })
+    return
+  }
+  confirmManage.value = true
+}
+
+async function confirmarGestionPremio() {
+  const referenciaValue = participation.value?.numeroReferencia || referencia.value
+  if (!referenciaValue) return
+  confirmManage.value = false
+  busy.value = true
+  error.value = null
+  try {
+    await api.post('/wallet/participations/link', { referencia: referenciaValue, for_manage: true })
+    await router.push({ name: 'usuario-cobrar' })
+  } catch (e: unknown) {
+    const err = e as { response?: { data?: { message?: string } } }
+    error.value = err.response?.data?.message || 'No se pudo añadir la participación a tu cartera.'
   } finally {
     busy.value = false
   }
@@ -261,6 +330,7 @@ function openCode() {
 
 function backMenu() {
   stopCamera()
+  confirmManage.value = false
   mode.value = 'menu'
   error.value = null
   result.value = null
@@ -270,12 +340,15 @@ onMounted(() => {
   /* wait for user action */
 })
 
-onBeforeUnmount(() => stopCamera())
+onBeforeUnmount(() => {
+  stopCamera()
+  if (hidePhoneHeader) hidePhoneHeader.value = false
+})
 </script>
 
 <template>
   <div class="app-tab-view app-sheet-view">
-    <div class="cartera-sheet-head">
+    <div v-if="mode !== 'result'" class="cartera-sheet-head">
       <div class="cartera-title-line">
         <span aria-hidden="true" style="display: inline-flex">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z"/></svg>
@@ -341,41 +414,100 @@ onBeforeUnmount(() => stopCamera())
       </form>
     </div>
 
-    <div v-else-if="mode === 'result' && participation" class="digitalizar-result">
-      <button type="button" class="digitalizar-back-link" @click="backMenu">‹ Volver a opciones</button>
-      <div class="digitalizar-subcard">
-        <h3>{{ participation.entidad || 'Participación' }}</h3>
-        <p class="digitalizar-result-number">{{ participation.numeroReservado || '—' }}</p>
-        <p v-if="participation.draw_status_label" class="digitalizar-result-status">
-          {{ participation.draw_status_label }}
-          <template v-if="showPrize"> · Premio {{ money(prizeAmount) }}</template>
-          <template v-else-if="participation.draw_status === 'completed'"> · Sin premio</template>
-        </p>
-        <p><span>Sorteo</span> {{ participation.sorteo || '—' }}</p>
-        <p><span>Fecha</span> {{ participation.fechaSorteo || '—' }}</p>
-        <p><span>Importe jugado</span> {{ money(participation.importeJugado) }}</p>
-        <p><span>Donativo</span> {{ money(participation.donativo) }}</p>
-        <p><span>Total</span> {{ money(participation.importeTotal) }}</p>
-        <p><span>Nº</span> {{ participation.numeroParticipacion || '—' }}</p>
-        <p><span>Referencia</span> {{ participation.numeroReferencia || referencia }}</p>
-        <p v-if="result?.status === 'already_mine'">Ya la tienes en tu cartera.</p>
-        <p v-else-if="result?.message && result.status !== 'can_link'">{{ result.message }}</p>
+    <div v-else-if="mode === 'result' && participation" class="digitalizar-result comprobacion-result">
+      <div class="comprobacion-header-row">
+        <div class="comprobacion-header-left">
+          <span class="comprobacion-header-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z"/></svg>
+          </span>
+          <div>
+            <h2 class="comprobacion-title">{{ resultTitle }}</h2>
+            <p class="comprobacion-subtitle">{{ resultSubtitle }}</p>
+          </div>
+        </div>
+        <button type="button" class="comprobacion-close-btn" aria-label="Cerrar" @click="backMenu">×</button>
       </div>
+
+      <div class="entidad-title">{{ participation.entidad || '—' }}</div>
+
+      <div
+        v-if="showStatusBadge"
+        class="estado-sorteo-badge"
+        :class="drawCompleted ? 'sorteado' : 'pendiente'"
+      >
+        {{ participation.draw_status_label }}
+        <span v-if="drawCompleted && !participation.has_won"> · Sin premio</span>
+      </div>
+
+      <div v-if="ticketImage" class="ticket-image-wrap">
+        <img :src="ticketImage" alt="Participación" class="ticket-image" @error="ticketImageFailed = true" />
+      </div>
+      <div class="ticket-number">{{ participation.numeroReservado || '—' }}</div>
+
+      <div class="figma-detalle-box">
+        <div class="detalle-rows-col">
+          <div class="detalle-row-inline">
+            <span class="detalle-label">Fecha Sorteo:</span>
+            <strong class="detalle-value">{{ participation.fechaSorteo || '—' }}</strong>
+          </div>
+          <div class="detalle-row-inline">
+            <span class="detalle-label">Importe Jugado:</span>
+            <strong class="detalle-value">{{ formatEuro(participation.importeJugado) }}</strong>
+          </div>
+          <div class="detalle-row-inline">
+            <span class="detalle-label">Donativo:</span>
+            <strong class="detalle-value">{{ formatEuro(participation.donativo) }}</strong>
+          </div>
+          <div class="detalle-row-inline">
+            <span class="detalle-label">Importe total:</span>
+            <strong class="detalle-value">{{ formatEuro(participation.importeTotal) }}</strong>
+          </div>
+        </div>
+        <div v-if="showPrize" class="premio-pill-green">
+          <span class="premio-pill-label">Premio</span>
+          <span class="premio-pill-amount">{{ formatEuro(prizeAmount) }}</span>
+        </div>
+      </div>
+
+      <p class="ticket-ref-line">
+        Nº: {{ participation.numeroParticipacion || '—' }} - Nº Referencia: {{ participation.numeroReferencia || referencia || '0000000000000000000' }}
+      </p>
+
+      <p v-if="result?.status === 'already_mine'" class="mensaje-ya-posees">Ya la posees en tu cartera.</p>
+      <p v-else-if="result?.message && result.status !== 'can_link' && !showPresencial" class="mensaje-consulta">{{ result.message }}</p>
 
       <div v-if="showPresencial" class="digitalizar-presencial">
         <strong>Cobro presencial</strong>
         <p>Esta participación se cobra en la entidad. Presenta el papel. No se puede cobrar online.</p>
-        <p class="digitalizar-presencial-data">{{ presencialMessage }}</p>
+        <p v-if="presencialMessage" class="digitalizar-presencial-data">{{ presencialMessage }}</p>
       </div>
 
       <button
         v-if="canDigitalize"
         type="button"
-        class="pill-btn pill-btn--brand manual-search-btn"
+        class="comprobacion-btn comprobacion-btn--brand"
         :disabled="busy"
         @click="digitalizar"
       >
         {{ busy ? 'Digitalizando…' : 'Digitalizar' }}
+      </button>
+      <button
+        v-if="canManage"
+        type="button"
+        class="comprobacion-btn comprobacion-btn--brand"
+        :disabled="busy"
+        @click="gestionarPremio"
+      >
+        Gestionar Premio
+      </button>
+      <button
+        v-if="!canManage"
+        type="button"
+        class="comprobacion-btn comprobacion-btn--outline"
+        :disabled="busy"
+        @click="backMenu"
+      >
+        {{ drawCompleted ? 'Escanear otra' : 'Digitalizar otra' }}
       </button>
     </div>
 
@@ -413,6 +545,17 @@ onBeforeUnmount(() => stopCamera())
         <button type="button" class="pill-btn pill-btn--white" :disabled="busy" @click="backMenu">Detener cámara</button>
       </div>
     </div>
+
+    <div v-if="confirmManage" class="partilot-confirm-overlay" @click="confirmManage = false">
+      <div class="partilot-confirm-card" @click.stop>
+        <h3>Gestionar participación</h3>
+        <p>Se añadirá a tu cartera para que puedas cobrar, donar o generar un código de recarga. ¿Continuar?</p>
+        <div class="partilot-confirm-actions">
+          <button type="button" class="partilot-btn-cancel" @click="confirmManage = false">Cancelar</button>
+          <button type="button" class="partilot-btn-confirm" :disabled="busy" @click="confirmarGestionPremio">Continuar</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -420,45 +563,267 @@ onBeforeUnmount(() => stopCamera())
 .digitalizar-result {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  padding-bottom: 8rem;
+  padding-bottom: 2.25rem;
 }
-.digitalizar-result .digitalizar-subcard p {
-  margin: 0;
+.comprobacion-header-row {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
-  font-size: 0.9rem;
+  gap: 10px;
+  margin-bottom: 14px;
 }
-.digitalizar-result .digitalizar-subcard p span {
-  color: #6c757d;
+.comprobacion-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
 }
-.digitalizar-result-number {
-  justify-content: center !important;
-  font-size: 1.6rem !important;
+.comprobacion-header-icon {
+  color: #111827;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.comprobacion-title {
+  margin: 0 0 2px;
+  font-size: 1.35rem;
   font-weight: 800;
+  color: #111827;
+  line-height: 1.15;
 }
-.digitalizar-result-status {
-  justify-content: center !important;
+.comprobacion-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+.comprobacion-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: #111827;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.entidad-title {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #111827;
+  margin: 4px 0 12px;
+}
+.estado-sorteo-badge {
+  display: inline-block;
+  align-self: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.estado-sorteo-badge.pendiente {
+  background: #fff3cd;
+  color: #856404;
+}
+.estado-sorteo-badge.sorteado {
+  background: #d4edda;
+  color: #155724;
+}
+.ticket-image-wrap {
+  width: 100%;
+  margin: 0 auto 16px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e9ecef;
+}
+.ticket-image {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.ticket-number {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #111827;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.figma-detalle-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  background: #f3f4f6;
+  border-radius: 16px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.detalle-rows-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.detalle-row-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 13.5px;
+  color: #374151;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.detalle-label {
+  flex-shrink: 0;
+}
+.detalle-value {
+  color: #111827;
   font-weight: 700;
-  color: #0a7a3e;
+}
+.premio-pill-green {
+  background: #16a34a;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 96px;
+}
+.premio-pill-label {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.premio-pill-amount {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.ticket-ref-line {
+  margin: 10px 0 14px;
+  text-align: center;
+  font-size: 11.5px;
+  font-style: italic;
+  color: #6b7280;
+  word-break: break-all;
+}
+.mensaje-ya-posees {
+  color: #f49200;
+  font-weight: 500;
+  text-align: center;
+  margin: 0 0 16px;
+}
+.mensaje-consulta {
+  margin: 0 0 16px;
+  text-align: center;
+  color: #495057;
+  font-size: 0.9rem;
 }
 .digitalizar-presencial {
   background: #fff7ed;
   border: 1px solid #fed7aa;
-  border-radius: 16px;
-  padding: 0.95rem 1rem;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 0 16px;
 }
 .digitalizar-presencial strong {
   display: block;
-  margin-bottom: 0.35rem;
+  margin-bottom: 6px;
+  color: #212529;
 }
 .digitalizar-presencial p {
-  margin: 0.25rem 0 0;
-  font-size: 0.9rem;
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #495057;
 }
 .digitalizar-presencial-data {
+  margin: 8px 0 0;
   white-space: pre-line;
   font-weight: 600;
+  color: #212529;
+}
+.comprobacion-btn {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.comprobacion-btn--brand {
+  height: 56px;
+  background: #f49200;
+  color: #212529;
+  font-weight: 600;
+  font-size: 18px;
+}
+.comprobacion-btn--outline {
+  height: 48px;
+  background: transparent;
+  color: #212529;
+  border: 1px solid #e9ecef;
+  font-weight: 500;
+}
+.comprobacion-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.partilot-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  padding: 20px;
+}
+.partilot-confirm-card {
+  width: min(100%, 320px);
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 20px 18px 16px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+.partilot-confirm-card h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.partilot-confirm-card p {
+  margin: 0 0 16px;
+  color: #4b5563;
+  font-size: 0.92rem;
+}
+.partilot-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+.partilot-btn-cancel,
+.partilot-btn-confirm {
+  flex: 1;
+  height: 42px;
+  border-radius: 12px;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.partilot-btn-cancel {
+  background: #f3f4f6;
+  color: #111827;
+}
+.partilot-btn-confirm {
+  background: #f49200;
+  color: #212529;
 }
 </style>

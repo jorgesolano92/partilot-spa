@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
@@ -14,6 +14,8 @@ const route = useRoute()
 const lotteries = useLotteriesStore()
 const unreadCount = ref(0)
 const drawerOpen = ref(false)
+const hidePhoneHeader = ref(false)
+provide('partilotHidePhoneHeader', hidePhoneHeader)
 let unreadTimer: ReturnType<typeof setInterval> | null = null
 
 const displayName = computed(() => {
@@ -166,7 +168,7 @@ onUnmounted(() => {
 
       <main class="mobile-stage" aria-label="Aplicación Partilot">
         <section class="app-screen app-screen--authed">
-          <header class="app-topbar">
+          <header v-show="!hidePhoneHeader" class="app-topbar">
             <button
               v-show="showBack"
               type="button"
